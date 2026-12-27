@@ -1,0 +1,52 @@
+# Strictly ignore all Kaggle starter datasets & raw PetFinder images (Rule 4b compliance)
+data/
+raw_data/
+*.zip
+*.7z
+*.tar.gz
+train_images/
+test_images/
+train_metadata/
+test_metadata/
+train_sentiment/
+test_sentiment/
+web/public/twins/
+
+# Generated runtime copies (synced automatically by `npm run prepare:ort`)
+web/public/ort/
+
+# ML training checkpoints & large temporary caches
+.venv/
+ml/artifacts/
+ml/kaggle_out/
+ml/kaggle_out_*/
+ml/cache/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Rendered local demo video (upload directly to YouTube; keep Git repo lightweight)
+docs/*.mp4
+
+# Web build & dependencies
+web/node_modules/
+web/dist/
+web/.wrangler/
+*.tsbuildinfo
+.dev.vars
+
+# Secrets & environment
+.env
+.env.*
+*.pem
+*.key
+kaggle.json
+secrets.*
+credentials.json
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

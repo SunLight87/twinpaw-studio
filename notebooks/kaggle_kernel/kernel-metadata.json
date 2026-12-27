@@ -1,0 +1,17 @@
+{
+  "id": "teklubroderick/twinpaw-studio-end-to-end-ml-browser-onnx",
+  "title": "TwinPaw Studio End-to-End ML & Browser ONNX",
+  "code_file": "twinpaw_studio_end_to_end.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": false,
+  "enable_gpu": false,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "competition_sources": [
+    "petfinder-ai-fur-good"
+  ],
+  "kernel_sources": [],
+  "model_sources": []
+}

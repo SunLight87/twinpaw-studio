@@ -1,0 +1,106 @@
+THIRD-PARTY SOFTWARE AND MODEL NOTICES — TWINPAW STUDIO
+=======================================================
+
+This distribution includes unmodified third-party open-source components,
+pretrained weights, and font files licensed under permissive OSI-approved
+or open-font licenses listed below.
+
+-------------------------------------------------------------------------------
+1. U-2-Net (u2netp.onnx) — Apache License 2.0
+   Upstream repository: https://github.com/xuebinqin/U-2-Net
+   ONNX export source:  https://github.com/danielgatis/rembg (MIT)
+   Copyright (c) 2020 Xuebin Qin et al.
+   Upstream pretraining provenance note: Upstream u2netp weights were trained
+   by the original authors on DUTS-TR (sourced from ImageNet DET / SUN); this
+   repository consumes only the published Apache-2.0 weights without shipping
+   or training on DUTS-TR.
+
+2. timm (MobileNetV3-Small) — Apache License 2.0
+   Upstream repository: https://github.com/huggingface/pytorch-image-models
+   Copyright (c) Ross Wightman / Hugging Face contributors.
+   Upstream pretraining provenance note: Upstream ImageNet-1k pretrained
+   weights are released under Apache-2.0; clean-room commercial deployers may
+   substitute any CC-BY/OpenImages-pretrained backbone with zero app changes.
+
+3. ONNX Runtime Web (onnxruntime-web 1.31.1) — MIT License
+   Copyright (c) Microsoft Corporation.
+
+4. smartcrop.js — MIT License
+   Copyright (c) Jonas Wagner.
+
+5. LightGBM — MIT License
+   Copyright (c) Microsoft Corporation.
+
+6. React / React DOM / Vite / Tailwind CSS / Lucide — MIT / ISC Licenses
+   Copyright (c) Meta Platforms, Inc., Evan You & Vite Contributors,
+   Tailwind Labs, Inc., and Lucide Contributors.
+
+7. scikit-learn / SciPy / NumPy — BSD 3-Clause License
+   Copyright (c) respective PyData contributors.
+
+8. Self-Hosted Fonts (unmodified @fontsource npm packages) — SIL OFL 1.1
+   - Fraunces (Copyright 2020 The Fraunces Project Authors)
+   - Plus Jakarta Sans (Copyright 2020 The Plus Jakarta Sans Project Authors)
+   - JetBrains Mono (Copyright 2020 JetBrains s.r.o.)
+
+===============================================================================
+APACHE LICENSE, VERSION 2.0 (Summary & Verbatim Terms Reference)
+===============================================================================
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use these files except in compliance with the License.
+You may obtain a copy of the License at:
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+===============================================================================
+MIT LICENSE (Applies to TwinPaw Studio, ONNX Runtime Web, smartcrop.js,
+LightGBM, rembg, React, Vite, Tailwind CSS)
+===============================================================================
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+===============================================================================
+SIL OPEN FONT LICENSE, VERSION 1.1 (Applies to unmodified @fontsource fonts)
+===============================================================================
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of the Font Software, to use, study, copy, merge, embed, modify, redistribute,
+and sell modified and unmodified copies of the Font Software, subject to the
+following conditions:
+1) Neither the Font Software nor any of its individual components, in Original
+   or Modified Versions, may be sold by itself.
+2) Original or Modified Versions of the Font Software may be bundled,
+   redistributed and/or sold with any software, provided that each copy
+   contains the above copyright notice and this license.
+3) No Modified Version of the Font Software may use the Reserved Font Name(s)
+   unless explicit written permission is granted by the Copyright Holder.
+4) The name(s) of the Copyright Holder or the Author(s) of the Font Software
+   shall not be used to promote, endorse or advertise any Modified Version.
+5) The Font Software, modified or unmodified, in part or in whole, must be
+   distributed entirely under this license, and must not be distributed under
+   any other license.
+
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO ANY CLAIM OF MERCHANTABILITY, FITNESS FOR
+A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT, TRADEMARK, OR
+OTHER RIGHT.

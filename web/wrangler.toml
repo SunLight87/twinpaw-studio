@@ -1,0 +1,10 @@
+name = "twinpaw-studio"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "dist"
+
+# Optional D1 binding for cross-session simulated ledger (free tier: 5M reads/day, 100k writes/day).
+# If omitted on pure static hosting, /api/ledger returns 501 and the app seamlessly uses browser localStorage.
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "twinpaw-ledger"
+# database_id = "<your-d1-database-id>"

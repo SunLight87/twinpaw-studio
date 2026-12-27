@@ -1,0 +1,539 @@
+{
+  "generated_date": "2026-12-27",
+  "pipeline_version": "v2_hardened",
+  "eda": {
+    "adoption": {
+      "n_rows": 14993,
+      "n_unique_rescuers": 5595,
+      "dogs": 8132,
+      "cats": 6861,
+      "long_stay_rate": 0.2799,
+      "primary_img_coverage": 0.9773,
+      "multi_photo_ge2_share": 0.7722,
+      "group_kfold_rescuer_overlap": 0,
+      "random_kfold_rescuer_overlap": 4698,
+      "rescuer_between_variance_share": 0.6782,
+      "color1_strictly_lt_color2_share": 1.0,
+      "breed1_eq_breed2_purebred_rows": 1510
+    },
+    "pawpularity": {
+      "n_rows": 9912,
+      "mean_score": 38.04,
+      "std_score": 20.59,
+      "non_square_share_gt_1_2": 0.86,
+      "flag_cols": [
+        "Subject Focus",
+        "Eyes",
+        "Face",
+        "Near",
+        "Action",
+        "Accessory",
+        "Group",
+        "Collage",
+        "Human",
+        "Occlusion",
+        "Info",
+        "Blur"
+      ]
+    }
+  },
+  "adoption_modeling": {
+    "group_kfold_metrics": {
+      "M0_DummyPrior": {
+        "roc_auc": 0.4695,
+        "log_loss": 0.5936,
+        "brier": 0.2018,
+        "ece": 0.0006
+      },
+      "M1_LogisticLinear": {
+        "roc_auc": 0.7427,
+        "log_loss": 0.516,
+        "brier": 0.171,
+        "ece": 0.0079
+      },
+      "M2_LightGBM_Tabular": {
+        "roc_auc": 0.7524,
+        "log_loss": 0.5093,
+        "brier": 0.1685,
+        "ece": 0.0074
+      },
+      "M3_CompactBrowser_120Trees_GroupOOF": {
+        "roc_auc": 0.7543,
+        "log_loss": 0.5083,
+        "brier": 0.168,
+        "ece": 0.0131
+      },
+      "M4_Multimodal_Tab_Text_Vision": {
+        "roc_auc": 0.7619,
+        "log_loss": 0.5024,
+        "brier": 0.1656,
+        "ece": 0.0114
+      }
+    },
+    "naive_kfold_metrics": {
+      "M0_DummyPrior": {
+        "roc_auc": 0.4998,
+        "log_loss": 0.5929,
+        "brier": 0.2016,
+        "ece": 0.0
+      },
+      "M1_LogisticLinear": {
+        "roc_auc": 0.7522,
+        "log_loss": 0.5096,
+        "brier": 0.1687,
+        "ece": 0.0141
+      },
+      "M2_LightGBM_Tabular": {
+        "roc_auc": 0.7796,
+        "log_loss": 0.4891,
+        "brier": 0.1611,
+        "ece": 0.0141
+      },
+      "M3_CompactBrowser_120Trees_GroupOOF": {
+        "roc_auc": 0.7816,
+        "log_loss": 0.4884,
+        "brier": 0.1609,
+        "ece": 0.018
+      }
+    },
+    "leakage_audit_delta_auc": 0.0273,
+    "permutation_null_auc": 0.4883,
+    "calibration_curve": [
+      {
+        "bin_lo": 0.0,
+        "bin_hi": 0.1,
+        "count": 1778,
+        "mean_pred": 0.0738,
+        "mean_true": 0.063
+      },
+      {
+        "bin_lo": 0.1,
+        "bin_hi": 0.2,
+        "count": 4369,
+        "mean_pred": 0.1485,
+        "mean_true": 0.1334
+      },
+      {
+        "bin_lo": 0.2,
+        "bin_hi": 0.3,
+        "count": 2993,
+        "mean_pred": 0.246,
+        "mean_true": 0.2389
+      },
+      {
+        "bin_lo": 0.3,
+        "bin_hi": 0.4,
+        "count": 2074,
+        "mean_pred": 0.3485,
+        "mean_true": 0.3419
+      },
+      {
+        "bin_lo": 0.4,
+        "bin_hi": 0.5,
+        "count": 1715,
+        "mean_pred": 0.4479,
+        "mean_true": 0.4676
+      },
+      {
+        "bin_lo": 0.5,
+        "bin_hi": 0.6,
+        "count": 1209,
+        "mean_pred": 0.5466,
+        "mean_true": 0.5749
+      },
+      {
+        "bin_lo": 0.6,
+        "bin_hi": 0.7,
+        "count": 635,
+        "mean_pred": 0.641,
+        "mean_true": 0.6441
+      },
+      {
+        "bin_lo": 0.7,
+        "bin_hi": 0.8,
+        "count": 187,
+        "mean_pred": 0.737,
+        "mean_true": 0.7647
+      },
+      {
+        "bin_lo": 0.8,
+        "bin_hi": 0.9,
+        "count": 33,
+        "mean_pred": 0.8298,
+        "mean_true": 0.8788
+      }
+    ],
+    "cohort_error_analysis": [
+      {
+        "cohort": "All Pets",
+        "n": 14993,
+        "actual_long_stay_rate": 0.2799,
+        "mean_pred_prob": 0.2828,
+        "roc_auc": 0.7543,
+        "brier": 0.168,
+        "ece": 0.0131
+      },
+      {
+        "cohort": "Dogs",
+        "n": 8132,
+        "actual_long_stay_rate": 0.2969,
+        "mean_pred_prob": 0.2991,
+        "roc_auc": 0.7583,
+        "brier": 0.1718,
+        "ece": 0.013
+      },
+      {
+        "cohort": "Cats",
+        "n": 6861,
+        "actual_long_stay_rate": 0.2599,
+        "mean_pred_prob": 0.2635,
+        "roc_auc": 0.7472,
+        "brier": 0.1635,
+        "ece": 0.0141
+      },
+      {
+        "cohort": "Puppies/Kittens (<=3m)",
+        "n": 7952,
+        "actual_long_stay_rate": 0.1846,
+        "mean_pred_prob": 0.1979,
+        "roc_auc": 0.714,
+        "brier": 0.1349,
+        "ece": 0.0135
+      },
+      {
+        "cohort": "Adults (13-47m)",
+        "n": 1891,
+        "actual_long_stay_rate": 0.4283,
+        "mean_pred_prob": 0.415,
+        "roc_auc": 0.7258,
+        "brier": 0.2084,
+        "ece": 0.0175
+      },
+      {
+        "cohort": "Seniors (>=48m)",
+        "n": 891,
+        "actual_long_stay_rate": 0.3333,
+        "mean_pred_prob": 0.3291,
+        "roc_auc": 0.7627,
+        "brier": 0.1817,
+        "ece": 0.0471
+      },
+      {
+        "cohort": "Zero Photos",
+        "n": 341,
+        "actual_long_stay_rate": 0.6246,
+        "mean_pred_prob": 0.5605,
+        "roc_auc": 0.6699,
+        "brier": 0.2209,
+        "ece": 0.0641
+      },
+      {
+        "cohort": "Solid Black Coat",
+        "n": 1002,
+        "actual_long_stay_rate": 0.3313,
+        "mean_pred_prob": 0.3077,
+        "roc_auc": 0.7278,
+        "brier": 0.1904,
+        "ece": 0.0262
+      },
+      {
+        "cohort": "Injured / Medical Need",
+        "n": 515,
+        "actual_long_stay_rate": 0.3592,
+        "mean_pred_prob": 0.3216,
+        "roc_auc": 0.742,
+        "brier": 0.1962,
+        "ece": 0.0418
+      }
+    ],
+    "top_features": [
+      {
+        "feature": "age_months",
+        "gain_share": 0.1988
+      },
+      {
+        "feature": "breed_te",
+        "gain_share": 0.1576
+      },
+      {
+        "feature": "text_ridge_score",
+        "gain_share": 0.0847
+      },
+      {
+        "feature": "photo_amt",
+        "gain_share": 0.0754
+      },
+      {
+        "feature": "sterilized_no",
+        "gain_share": 0.0722
+      },
+      {
+        "feature": "state_te",
+        "gain_share": 0.0545
+      },
+      {
+        "feature": "quantity",
+        "gain_share": 0.0502
+      },
+      {
+        "feature": "log_age",
+        "gain_share": 0.0455
+      },
+      {
+        "feature": "desc_upper_ratio",
+        "gain_share": 0.0373
+      },
+      {
+        "feature": "desc_char_len",
+        "gain_share": 0.026
+      },
+      {
+        "feature": "has_second_breed",
+        "gain_share": 0.0219
+      },
+      {
+        "feature": "log_photo_amt",
+        "gain_share": 0.0212
+      },
+      {
+        "feature": "fee",
+        "gain_share": 0.0199
+      },
+      {
+        "feature": "is_mixed_breed",
+        "gain_share": 0.017
+      },
+      {
+        "feature": "desc_word_count",
+        "gain_share": 0.017
+      }
+    ],
+    "bundle_size_kb": 125.13,
+    "tree_max_raw_diff": 4.5907242063325526e-07
+  },
+  "vision_modeling": {
+    "selected_backbone": "mobilenetv3_small_100",
+    "decision_note": "MobileNetV3-Small forward_features (576-ch) with FP32 depthwise convs + MatMul-only INT8 (7.48 MB), decoupled Rescue Twin & DisMax+ImageNet OOD heads.",
+    "val_metrics": {
+      "backbone": "mobilenetv3_small_100",
+      "best_epoch": 7,
+      "paw_rmse": 18.6334,
+      "paw_srcc": 0.3289,
+      "mean_12flag_auc": 0.838,
+      "species_acc": 0.9443,
+      "dismax_calibrated_temp": 0.75
+    },
+    "deployed_onnx": {
+      "file": "twinpaw_vision.onnx",
+      "fp32_mb": 12.31,
+      "file_mb": 7.48,
+      "under_cf_25mb_cap": true,
+      "val_rmse": 18.6829,
+      "pt_vs_onnx_200img_max_paw_diff": 0.3884,
+      "pt_vs_onnx_200img_min_emb_cos": 0.99986
+    },
+    "same_pet_retrieval": {
+      "n_holdout_pairs": 600,
+      "v2_multiattr_recall_at_1": 0.1617,
+      "v2_multiattr_recall_at_5": 0.3033,
+      "v2_multiattr_mrr": 0.2463,
+      "baseline_2class_recall_at_1": 0.0883,
+      "baseline_2class_recall_at_5": 0.1433,
+      "raw_imagenet_576d_recall_at_5": 0.5517
+    },
+    "cover_ranking_benchmark": {
+      "n_sets_k4": 5000,
+      "model_top1_regret": 13.749,
+      "random_top1_regret": 22.507,
+      "regret_reduction_pct": 38.91,
+      "model_pairwise_acc": 0.6247
+    },
+    "ood_id_calibration": {
+      "energy_mean": 7.96745,
+      "energy_std": 0.64949,
+      "dist_mean": 1.54252,
+      "dist_std": 0.06016,
+      "flip_cos_mean": 0.98568,
+      "flip_cos_std": 0.01273,
+      "imagenet_pet_prob_p05": 0.1972
+    },
+    "flag_cols": [
+      "Subject Focus",
+      "Eyes",
+      "Face",
+      "Near",
+      "Action",
+      "Accessory",
+      "Group",
+      "Collage",
+      "Human",
+      "Occlusion",
+      "Info",
+      "Blur"
+    ]
+  },
+  "anti_abuse": {
+    "ood_non_pet_benchmark": {
+      "msp_ood": {
+        "auroc": 0.7055,
+        "fpr_at_95_tpr": 0.95,
+        "tpr_at_3pct_fpr": 0.0583,
+        "threshold_3pct_fpr": 0.4393
+      },
+      "dismax_ood": {
+        "auroc": 0.8631,
+        "fpr_at_95_tpr": 0.425,
+        "tpr_at_3pct_fpr": 0.3417,
+        "threshold_3pct_fpr": 2.581
+      },
+      "imagenet_only_ood": {
+        "auroc": 0.9886,
+        "fpr_at_95_tpr": 0.0292,
+        "tpr_at_3pct_fpr": 0.9708,
+        "threshold_3pct_fpr": 0.9025
+      },
+      "imagenet_plus_dismax_ood": {
+        "auroc": 0.9722,
+        "fpr_at_95_tpr": 0.1083,
+        "tpr_at_3pct_fpr": 0.6958,
+        "threshold_3pct_fpr": 5.3225
+      }
+    },
+    "duplicate_photo_benchmark": {
+      "dhash_only": {
+        "auroc": 0.8714,
+        "recall_at_1pct_fpr": 0.7583,
+        "threshold_1pct_fpr": 0.7188
+      },
+      "embedding_cosine_128d": {
+        "auroc": 0.9994,
+        "recall_at_1pct_fpr": 0.9833,
+        "threshold_1pct_fpr": 0.863
+      },
+      "hybrid_dhash_plus_cosine": {
+        "auroc": 0.9985,
+        "recall_at_1pct_fpr": 0.975,
+        "threshold_1pct_fpr": 0.7539
+      }
+    }
+  },
+  "fair_routing": {
+    "policies": [
+      {
+        "policy": "greedy_similarity",
+        "gini": 0.4546,
+        "top10pct_pet_fund_share": 0.291,
+        "unique_pets_funded_pct": 0.8733,
+        "long_stay_fund_share": 0.2585,
+        "mean_visual_similarity": 0.9653,
+        "exposure_vs_appeal_spearman": 0.0405
+      },
+      {
+        "policy": "static_risk_argmax",
+        "gini": 0.9861,
+        "top10pct_pet_fund_share": 1.0,
+        "unique_pets_funded_pct": 0.0433,
+        "long_stay_fund_share": 0.395,
+        "mean_visual_similarity": 0.8553,
+        "exposure_vs_appeal_spearman": -0.0529
+      },
+      {
+        "policy": "isolated_browser_plackett_luce",
+        "gini": 0.8472,
+        "top10pct_pet_fund_share": 0.717,
+        "unique_pets_funded_pct": 0.3617,
+        "long_stay_fund_share": 0.544,
+        "mean_visual_similarity": 0.9231,
+        "exposure_vs_appeal_spearman": -0.1028
+      },
+      {
+        "policy": "dynamic_deficit_60s_edge_sync",
+        "gini": 0.5729,
+        "top10pct_pet_fund_share": 0.33,
+        "unique_pets_funded_pct": 0.6717,
+        "long_stay_fund_share": 0.413,
+        "mean_visual_similarity": 0.9238,
+        "exposure_vs_appeal_spearman": -0.0868
+      },
+      {
+        "policy": "dynamic_deficit_instant_global",
+        "gini": 0.5683,
+        "top10pct_pet_fund_share": 0.3255,
+        "unique_pets_funded_pct": 0.69,
+        "long_stay_fund_share": 0.404,
+        "mean_visual_similarity": 0.924,
+        "exposure_vs_appeal_spearman": -0.0887
+      }
+    ],
+    "recommended_operating_point": {
+      "alpha": 1.0,
+      "beta": 0.85,
+      "temp": 0.12,
+      "gamma_dyn": 0.45
+    }
+  },
+  "unit_economics": {
+    "verified_infra_date": "2026-12-27",
+    "primary_rail": "DuitNow QR (0.5% MDR)",
+    "scenarios": [
+      {
+        "scenario": "Stress Test (1.0% conv, DuitNow QR)",
+        "paid_unlocks_per_1k_mau": 10,
+        "gross_raised_usd": 25.0,
+        "twinpaw_ai_inference_usd": 0.0,
+        "twinpaw_hosting_amortized_usd": 0.12,
+        "payment_gateway_usd": 0.12,
+        "net_animal_funding_usd": 21.14,
+        "platform_net_usd": 3.61,
+        "infra_overhead_pct": 0.48,
+        "cloud_llm_baseline_cost_usd": 70.0,
+        "cloud_llm_net_usd": -45.12
+      },
+      {
+        "scenario": "Conservative (2.0% conv, DuitNow QR)",
+        "paid_unlocks_per_1k_mau": 20,
+        "gross_raised_usd": 50.0,
+        "twinpaw_ai_inference_usd": 0.0,
+        "twinpaw_hosting_amortized_usd": 0.12,
+        "payment_gateway_usd": 0.25,
+        "net_animal_funding_usd": 42.29,
+        "platform_net_usd": 7.34,
+        "infra_overhead_pct": 0.24,
+        "cloud_llm_baseline_cost_usd": 70.0,
+        "cloud_llm_net_usd": -20.25
+      },
+      {
+        "scenario": "Base Case (4.5% conv, DuitNow QR)",
+        "paid_unlocks_per_1k_mau": 45,
+        "gross_raised_usd": 112.5,
+        "twinpaw_ai_inference_usd": 0.0,
+        "twinpaw_hosting_amortized_usd": 0.12,
+        "payment_gateway_usd": 0.56,
+        "net_animal_funding_usd": 95.15,
+        "platform_net_usd": 16.67,
+        "infra_overhead_pct": 0.107,
+        "cloud_llm_baseline_cost_usd": 79.0,
+        "cloud_llm_net_usd": 32.94
+      },
+      {
+        "scenario": "Optimistic (8.0% conv, DuitNow QR)",
+        "paid_unlocks_per_1k_mau": 80,
+        "gross_raised_usd": 200.0,
+        "twinpaw_ai_inference_usd": 0.0,
+        "twinpaw_hosting_amortized_usd": 0.12,
+        "payment_gateway_usd": 1.0,
+        "net_animal_funding_usd": 169.15,
+        "platform_net_usd": 29.73,
+        "infra_overhead_pct": 0.06,
+        "cloud_llm_baseline_cost_usd": 88.0,
+        "cloud_llm_net_usd": 111.0
+      }
+    ]
+  },
+  "asset_sizes_kb": {
+    "u2netp_onnx": 4467.6,
+    "vision_onnx": 7655.0,
+    "adoption_compact_json": 125.2,
+    "rescue_twin_index_json": 170.6
+  }
+}
