@@ -734,7 +734,10 @@ export const StudioHome: React.FC<StudioHomeProps> = ({
                         species={twinMatch.pet.species}
                         coatHex={twinMatch.pet.coat_hex}
                         accentHex={twinMatch.pet.accent_hex}
-                        size={72}
+                        coat={twinMatch.pet.coat}
+                        breed={twinMatch.pet.breed}
+                        name={twinMatch.pet.name}
+                        size={76}
                       />
                       <div className="min-w-0">
                         <h3 className="text-xl font-semibold text-[var(--ink-primary)]">

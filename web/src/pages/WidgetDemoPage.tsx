@@ -71,6 +71,9 @@ export const WidgetDemoPage: React.FC<{ onLaunchStudio: (petId: string) => void 
                 species={selected.species}
                 coatHex={selected.coat_hex}
                 accentHex={selected.accent_hex}
+                coat={selected.coat}
+                breed={selected.breed}
+                name={selected.name}
                 size={96}
               />
               <div>
