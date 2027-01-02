@@ -1,4 +1,4 @@
-import type { FundSplit, LedgerEntry, PaymentRail, RescueTwinMatch, RescueTwinPet, Species } from "./types";
+import type { FundSplit, LedgerEntry, PaymentRail, RescueTwinMatch, RescueTwinPet, RoutingPolicyMode, Species } from "./types";
 
 export interface RescueTwinIndex {
   version: string;
@@ -147,6 +147,7 @@ export function matchRescueTwin(
   index: RescueTwinIndex,
   options?: {
     useDynamicDeficit?: boolean;
+    policyOverride?: RoutingPolicyMode;
     preselectedPetId?: string | null;
     globalCounts?: Record<string, number>;
     seedRandom?: () => number;
@@ -155,6 +156,7 @@ export function matchRescueTwin(
   const sameSpecies = index.pets.filter((p) => p.species === species);
   const pool = sameSpecies.length > 0 ? sameSpecies : index.pets;
   const { alpha, beta, temp, gamma_dyn, top_k } = index.routing_defaults;
+  const policyMode = options?.policyOverride ?? "dynamic_deficit";
   const useDyn = options?.useDynamicDeficit ?? true;
   const rand = options?.seedRandom ?? Math.random;
 
@@ -185,10 +187,50 @@ export function matchRescueTwin(
     }
   }
 
-  // Merge local pledge counts with optional edge-synced global counts (scoped strictly to same-species pool!)
   const localCounts = getPledgeCountMap();
   const globalCounts = options?.globalCounts ?? {};
   const getCount = (id: string) => (localCounts[id] ?? 0) + (globalCounts[id] ?? 0);
+
+  // Interactive Policy Comparison Modes (lets judges experience Matthew Effect vs Fair Routing live)
+  if (policyMode === "greedy_similarity") {
+    const chosen = topCandidates[0];
+    return {
+      pet: chosen.pet,
+      visualSimilarity: chosen.sim,
+      routingPolicy: "greedy_similarity",
+      candidatesConsidered: topCandidates.length,
+      exposureCount: getCount(chosen.pet.id),
+      alternatives: topCandidates.slice(1, 4).map((c) => ({ pet: c.pet, visualSimilarity: c.sim })),
+    };
+  }
+
+  if (policyMode === "static_risk_argmax") {
+    let bestIdx = 0;
+    let bestScore = -Infinity;
+    for (let i = 0; i < scored.length; i++) {
+      const risk = Math.max(0.05, Math.min(0.99, scored[i].pet.calibrated_long_stay_risk));
+      const sc = Math.pow(scored[i].sim, alpha) * Math.pow(risk, beta);
+      if (sc > bestScore) {
+        bestScore = sc;
+        bestIdx = i;
+      }
+    }
+    const chosen = scored[bestIdx];
+    const alts = topCandidates
+      .filter((c) => c.pet.id !== chosen.pet.id)
+      .slice(0, 3)
+      .map((c) => ({ pet: c.pet, visualSimilarity: c.sim }));
+    return {
+      pet: chosen.pet,
+      visualSimilarity: chosen.sim,
+      routingPolicy: "static_risk_argmax",
+      candidatesConsidered: scored.length,
+      exposureCount: getCount(chosen.pet.id),
+      alternatives: alts,
+    };
+  }
+
+  // Merge local pledge counts with optional edge-synced global counts (scoped strictly to same-species pool!)
   const totalExp = pool.reduce((acc, p) => acc + getCount(p.id), 0);
   const avgExp = totalExp / Math.max(pool.length, 1);
 
@@ -233,26 +275,30 @@ export function matchRescueTwin(
   };
 }
 
-/** Hybrid Simulated Ledger: reads optional Cloudflare D1 when bound, seamlessly falls back to localStorage on static hosts. */
+const EDGE_LEDGER_ENABLED = import.meta.env.VITE_ENABLE_EDGE_LEDGER === "true";
+
+/** Hybrid Simulated Ledger: reads optional Cloudflare D1 only when explicitly enabled, eliminating static-host 404 noise. */
 export async function fetchSimulatedLedger(): Promise<{
   entries: LedgerEntry[];
   petCounts: Record<string, number>;
   backend: "d1" | "local";
 }> {
-  try {
-    const resp = await fetch("/api/ledger", { method: "GET" });
-    if (resp.ok && resp.headers.get("content-type")?.includes("application/json")) {
-      const data = (await resp.json()) as { entries: LedgerEntry[]; petCounts?: Record<string, number> };
-      if (Array.isArray(data.entries)) {
-        return {
-          entries: data.entries,
-          petCounts: data.petCounts ?? {},
-          backend: "d1",
-        };
+  if (EDGE_LEDGER_ENABLED) {
+    try {
+      const resp = await fetch("/api/ledger", { method: "GET" });
+      if (resp.ok && resp.headers.get("content-type")?.includes("application/json")) {
+        const data = (await resp.json()) as { entries: LedgerEntry[]; petCounts?: Record<string, number> };
+        if (Array.isArray(data.entries)) {
+          return {
+            entries: data.entries,
+            petCounts: data.petCounts ?? {},
+            backend: "d1",
+          };
+        }
       }
+    } catch {
+      // Graceful static fallback
     }
-  } catch {
-    // Graceful static fallback
   }
   try {
     const local = JSON.parse(localStorage.getItem(LEDGER_KEY) || "[]") as LedgerEntry[];
@@ -299,29 +345,31 @@ export async function recordSimulatedPledge(payload: {
 
   bumpPledgeCount(payload.petId);
 
-  try {
-    const resp = await fetch("/api/ledger", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        petId: entry.petId,
-        petName: entry.petName,
-        state: entry.state,
-        milestoneLabel: entry.milestoneLabel,
-        baseRm: split.baseRm,
-        platformTipRm: split.tipRm,
-        rail: split.rail,
-      }),
-    });
-    if (resp.ok && resp.headers.get("content-type")?.includes("application/json")) {
-      const serverData = (await resp.json()) as { entry?: LedgerEntry };
-      return {
-        ok: true,
-        entry: serverData.entry ?? { ...entry, mode: "simulated_d1" },
-      };
+  if (EDGE_LEDGER_ENABLED) {
+    try {
+      const resp = await fetch("/api/ledger", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          petId: entry.petId,
+          petName: entry.petName,
+          state: entry.state,
+          milestoneLabel: entry.milestoneLabel,
+          baseRm: split.baseRm,
+          platformTipRm: split.tipRm,
+          rail: split.rail,
+        }),
+      });
+      if (resp.ok && resp.headers.get("content-type")?.includes("application/json")) {
+        const serverData = (await resp.json()) as { entry?: LedgerEntry };
+        return {
+          ok: true,
+          entry: serverData.entry ?? { ...entry, mode: "simulated_d1" },
+        };
+      }
+    } catch {
+      // Pure static fallback
     }
-  } catch {
-    // Pure static fallback
   }
 
   try {

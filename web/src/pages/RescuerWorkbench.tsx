@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AlertTriangle, CheckCircle2, ImagePlus, ShieldCheck, Sliders } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FileDown, ImagePlus, ShieldCheck, Sliders } from "lucide-react";
 import {
   loadAdoptionBundle,
   predictAdoptionRisk,
@@ -12,6 +12,7 @@ interface RankedPhoto {
   label: string;
   previewUrl: string;
   appealScore: number;
+  embedding: Float32Array;
   dupSim: number;
   topFix: string;
 }
@@ -50,8 +51,10 @@ export const RescuerWorkbench: React.FC = () => {
   const [profile, setProfile] = useState<AdoptionProfileInput>(DEFAULT_PROFILE);
   const [goalRm, setGoalRm] = useState<number>(100);
   const [pred, setPred] = useState<AdoptionPrediction | null>(null);
+  const [tabOnlyProb, setTabOnlyProb] = useState<number | null>(null);
   const [photos, setPhotos] = useState<RankedPhoto[]>([]);
   const [processingPhotos, setProcessingPhotos] = useState(false);
+  const [flyerBusy, setFlyerBusy] = useState(false);
 
   useEffect(() => {
     loadAdoptionBundle()
@@ -67,8 +70,50 @@ export const RescuerWorkbench: React.FC = () => {
   useEffect(() => {
     if (!bundle) return;
     const maxDup = photos.reduce((m, p) => Math.max(m, p.dupSim), 0.15);
-    setPred(predictAdoptionRisk(profile, bundle, goalRm, maxDup));
+    const bestPhoto = photos[0];
+    const basePred = predictAdoptionRisk({ ...profile, vision: null }, bundle, goalRm, maxDup);
+    setTabOnlyProb(basePred.probCalibrated);
+    if (bestPhoto && bundle.vision_svd) {
+      setPred(
+        predictAdoptionRisk(
+          {
+            ...profile,
+            vision: { pawpularity: bestPhoto.appealScore, embedding: bestPhoto.embedding },
+          },
+          bundle,
+          goalRm,
+          maxDup
+        )
+      );
+    } else {
+      setPred(basePred);
+    }
   }, [bundle, profile, goalRm, photos]);
+
+  const handleDownloadFlyer = async () => {
+    if (!pred) return;
+    setFlyerBusy(true);
+    try {
+      const studioMod = await import("../engine/studioRenderer");
+      const url = await studioMod.renderShelterAdoptionFlyer(
+        photos[0]?.previewUrl ?? null,
+        profile,
+        pred.recommendedMilestone,
+        pred.probCalibrated,
+        goalRm
+      );
+      const a = document.createElement("a");
+      a.href = url;
+      const slug = (profile.name || "rescue").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      a.download = `${slug}-adoption-voucher-flyer-qr.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } finally {
+      setFlyerBusy(false);
+    }
+  };
 
   const handleBatchUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const fileList = e.target.files;
@@ -108,6 +153,7 @@ export const RescuerWorkbench: React.FC = () => {
               label: f.name,
               previewUrl: st.afterUrl,
               appealScore: vis.pawpularity,
+              embedding: vis.embedding,
               dupSim: vis.duplicate.maxSimilarity,
               topFix: vis.top3Fixes[0]?.title || "Balanced framing",
             });
@@ -332,11 +378,13 @@ export const RescuerWorkbench: React.FC = () => {
                     {(pred.probCalibrated * 100).toFixed(1)}%
                   </span>
                   <span className="text-xs text-[var(--ink-muted)] font-mono-num">
-                    GroupKFold calibrated
+                    {photos.length > 0 && bundle?.vision_svd
+                      ? `Unified Multimodal (+Vision ${tabOnlyProb !== null ? `${pred.probCalibrated >= tabOnlyProb ? "+" : ""}${((pred.probCalibrated - tabOnlyProb) * 100).toFixed(1)} pts` : ""})`
+                      : "GroupKFold calibrated (Tabular + Bigram)"}
                   </span>
                 </div>
 
-                <div className="rounded-[var(--radius-md)] bg-[var(--bg-canvas)] p-4 text-xs space-y-1">
+                <div className="rounded-[var(--radius-md)] bg-[var(--bg-canvas)] p-4 text-xs space-y-2">
                   <div className="font-semibold text-[var(--ink-primary)]">
                     Recommended Care Voucher: {pred.recommendedMilestone.label}
                   </div>
@@ -344,6 +392,15 @@ export const RescuerWorkbench: React.FC = () => {
                     Suggested Goal: <strong className="font-mono-num">RM {pred.recommendedMilestone.goal_rm}</strong> (pooled via verified partner shelters)
                   </div>
                   <div className="text-[var(--ink-muted)]">{pred.recommendedMilestone.impact_line}</div>
+                  <button
+                    type="button"
+                    disabled={flyerBusy}
+                    onClick={handleDownloadFlyer}
+                    className="mt-1 inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-teal)] px-3 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                  >
+                    <FileDown className="h-3.5 w-3.5" />
+                    {flyerBusy ? "Generating QR Flyer..." : "Download Shelter Adoption Flyer (QR PNG)"}
+                  </button>
                 </div>
 
                 <div className="border-t border-[var(--border-hairline)] pt-4 space-y-2">

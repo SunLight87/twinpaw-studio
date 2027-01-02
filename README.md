@@ -1,44 +1,43 @@
-# TwinPaw Studio — Zero-Cost Browser Worker AI Pet Keepsakes & Fair Rescue Twin Funding
+# TwinPaw Studio — Zero-Cost Browser Worker AI Pet Keepsakes & Fair Rescue Twin Funding (V3)
 
 **Kaggle Hackathon Entry:** [PetFinder.my – AI Fur Good](https://www.kaggle.com/competitions/petfinder-ai-fur-good)  
-**Public Kaggle Notebook:** [teklubroderick/twinpaw-studio-end-to-end-ml-browser-onnx](https://www.kaggle.com/code/teklubroderick/twinpaw-studio-end-to-end-ml-browser-onnx)  
+**Public Kaggle Notebook (v8 Complete):** [teklubroderick/twinpaw-studio-end-to-end-ml-browser-onnx](https://www.kaggle.com/code/teklubroderick/twinpaw-studio-end-to-end-ml-browser-onnx)  
 **Target Tracks:** Main Track · Budget Deployment Award · Premium Feature Award  
 **License:** MIT (source code) · CC BY 4.0 (documentation) · Verbatim third-party notices in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
 
 ---
 
-## Core Architecture (Hardened V2)
+## Core Architecture (V3 First-Principles Edition)
 
-1. **Off-Main-Thread Browser Worker AI (`$0.00` AI Server Cost):**
-   - All ONNX sessions run inside a dedicated Vite ES Module Worker ([vision.worker.ts](web/src/engine/vision.worker.ts)) using pinned `onnxruntime-web@1.31.1` and static `/ort/ort-wasm-simd-threaded.{mjs,wasm}` (`proxy = false`, single serialized Promise queue, `0 ms` UI freeze).
-   - **Self-Hosted Zero-CDN Cold Load:** Unmodified SIL OFL 1.1 `@fontsource` latin fonts replace external Google Fonts, paired with route & engine lazy splitting (`dist/` entry JS ~61 KB gzip) and `COOP/COEP` isolation (`/widget/*` explicitly detached with `!` and `CORP: cross-origin`).
-   - **Safari/iOS & Mobile OOM Safety:** Zero `CanvasRenderingContext2D.filter` calls (hardware bilinear blur pyramid + `Float32Array` 3×3 mask blur), immediate `1280px` `createImageBitmap` downscaling for 48 MP smartphone uploads, content-keyed `mask320` LRU cache (`< 20 ms` preset switch), and on-demand lazy loading of Apache-2.0 `u2netp.onnx`.
-2. **Leak-Free Adoption Wait-Risk & Raw-Input Parity:**
-   - Strict 5-fold `StratifiedGroupKFold(group=RescuerID)` (0 rescuer overlap) on PetFinder.my Adoption Prediction (`14,993` profiles) with **Nested Group-OOF Ridge & Target Encoding** in both CV and the final deployed `120`-tree pure-JS browser model (`~22 KB` gzip, raw well-calibrated probabilities), verified by a **Permutation Null Check (`AUC ~ 0.50`)** and **20 end-to-end raw-input Python↔JS parity fixtures** (`tests/test_parity_py_vs_js.mjs`, `< 1e-5` max error).
-3. **Decoupled Anti-Collapse Twin Retrieval, Single-Pass OOD & Truthful Multi-Photo Cover Ranking:**
-   - Single `MobileNetV3-Small` backbone (`forward_features` 576-ch + unbiased `ReduceMean` GAP + ONNX-safe `AvgPool2d(4,3)` + FP32 depthwise convs) decouples:
-     - **128-d Rescue Twin Branch:** Frozen ImageNet residual + order-invariant 7-bit multi-label color (`Color1 < Color2 < Color3` is ascending ID-sorted) + `FurLength` + `MaturitySize`, evaluated on non-circular **Cross-Photo Same-Pet Retrieval (`PetID-2 → PetID-1` Recall@1/@5)**.
-     - **Single-Pass OOD Gate:** Frozen ImageNet-1K Dog/Cat probability + dedicated DisMax head on strictly disjoint calibration/test splits.
-     - **Truthful B-End Multi-Photo Cover Ranker:** Benchmarked on held-out labeled Pawpularity `k=4` candidate sets (Top-1 Regret & Pairwise Accuracy) without fake synthetic backdrops.
-4. **Realistic 3-Mode Fairness Routing & Malaysian DuitNow QR Unit Economics:**
-   - Compares Greedy, Static Risk, Isolated Browser (`localStorage` Plackett-Luce), 60-second Edge Batch Sync, and Ideal Global Dynamic Deficit.
-   - Uses a single shared `computeFundSplit()` across checkout, receipts, and optional server validation modeling real Malaysian rails: **DuitNow QR (`0.5%` MDR — recommended for RM 10)**, TNG eWallet (`1.5%`), FPX (`RM 1.00` flat), and Card (`3% + RM 1.00`), routing payouts to KYC-verified partner shelters and direct vet vouchers.
-5. **XSS-Safe `< 3 KB` Embeddable Widget & Pure-Static Demo Uptime:**
-   - [twinpaw-widget.ts](web/widget/twinpaw-widget.ts) builds DOM strictly via `createElement` + `.textContent` (zero `innerHTML`) and forwards `#/?twin=<petId>`.
-   - Live competition demo runs pure static (`localStorage`) for guaranteed uptime through `2027-04-30`; optional [functions/api/ledger.ts](web/functions/api/ledger.ts) includes 2 KB cap, same-origin check, server-generated UUID/timestamp, `caches.default`, and optional Turnstile `siteverify`.
+1. **Progressive Off-Main-Thread Browser Worker AI (`$0.00` AI Server Cost):**
+   - All ONNX sessions run inside a dedicated Vite ES Module Worker ([vision.worker.ts](web/src/engine/vision.worker.ts)) with pinned `onnxruntime-web@1.31.1`, static `/ort/` WASM SIMD (`proxy = false`, silent idle warmup), and a build plugin that strips Vite's duplicate `14.85 MB` WASM blob (`dist/` total `28.97 MB`, 33 files all `< 25 MiB`).
+   - **Two-Stage Progressive Studio & WhatsApp Die-Cut Sticker:** Instant `~50–90 ms` preview + Rescue Twin match, followed seamlessly by background Worker Apache-2.0 `u2netp.onnx` neural bokeh cutout (`0 ms` UI freeze, auto-fallback on dark fur) and a `512×512` white vinyl die-cut sticker (pure-JS morphological `Float32Array` mask dilation, Safari/iOS-safe with zero `ctx.filter`).
+   - **Zero-CAC Viral QR Loop & B-End Shelter Flyers:** Pure-TS zero-dependency ISO 18004 QR encoder ([qrCanvas.ts](web/src/engine/qrCanvas.ts), verified via OpenCV `QRCodeDetector`) powers free 9:16 Viral Twin Story Cards (`#/?twin=<petId>`) and 1-click printable B-end Shelter Adoption Flyers in [RescuerWorkbench.tsx](web/src/pages/RescuerWorkbench.tsx).
+2. **PCA-128 + Symmetric InfoNCE Metric Retrieval (`59.8%` Blind Recall@5):**
+   - Single Apache-2.0 `MobileNetV3-Small` backbone (`twinpaw_vision.onnx`, `7.47 MB`, `min_emb_cos = 0.99973` vs PyTorch across 200 real photos) initialized with train-fold **PCA-128** and trained with **Symmetric In-Batch InfoNCE** on `6,536` strict train-fold real same-pet pairs (`PetID-1 ↔ PetID-2`).
+   - On `600` blind `fold_0` pairs: **`43.33%` Recall@1 / `59.83%` Recall@5 / `0.5181` MRR**, beating uncompressed 576-d raw ImageNet (`55.17%`) in `4.5×` fewer dimensions, while lifting stolen-photo near-duplicate Recall@1%FPR to **`100.0%` (AUROC `1.0000`)** and B-end `k=4` cover ranking regret reduction to **`-39.41%` (`63.05%` pairwise acc)**.
+3. **Modality-Dropout Unified Multimodal Browser Adoption Engine (`0.7639` GroupKFold AUC):**
+   - Strict 5-fold `StratifiedGroupKFold(RescuerID)` (0 overlap vs `4,698` naive overlap; `Permutation Null AUC = 0.4903`) with nested Group-OOF `600`-term bilingual `(1,2)`-gram TF-IDF Ridge (binary + ordinal `AdoptionSpeed/4`), deconfounded `is_unsterilized_adult`, `12-d` Vision SVD + Pawpularity (`15%` modality dropout), and Group-OOF Temperature Calibration (`T = 0.95`) in one `220 KB` pure-JS bundle.
+   - End-to-end **raw-input Python↔JS parity** across 20 fixtures (10 no-vision incl. astral emojis + 10 multimodal): **`max_cal_prob_diff = 4.442e-9`** (`tests/test_parity_py_vs_js.mjs` & `/judges`).
+4. **3-Tier Real Natural-Photo OOD Blocking & Interactive 3-Mode Fair Routing:**
+   - Disjoint-calibrated 2-parameter Logistic OOD fusion (`logit(ImageNet pet prob) + DisMax z`) achieves **AUROC `0.9964` (`FPR@95%TPR = 1.25%`) on 240 real 320px natural non-pet photographs (`imagenette2-320`, 9 non-pet classes)**, **`0.9900`** on synthetic UI/receipts, and only `7.58%` FPR on hard human/cage rescue photos.
+   - Interactive live routing toggle (`Fair Deficit` / `Greedy Sim` / `Static Risk`) on `StudioHome`; 60-second edge sync cuts Gini from `0.9721` static collapse to **`0.6195`** (`64.7%` unique pets funded, `44.4%` long-stay share).
+5. **Malaysian DuitNow QR Economics, XSS-Safe Widget & Zero-404 Static Hosting:**
+   - Shared `computeFundSplit()` defaults to **DuitNow QR (`0.5%` MDR)** preserving `RM 8.46` (`84.6%`) to KYC-verified shelter pools per `RM 10` pledge (`$0.12` amortized hosting / `1,000` MAU -> `+$21.14` net even at 1% stress vs `-$45.12` cloud LLM loss).
+   - XSS-safe `2.76 KB` Shadow DOM widget ([twinpaw-widget.ts](web/widget/twinpaw-widget.ts)); `/api/ledger` gated by `VITE_ENABLE_EDGE_LEDGER` for 0 console 404s on static Cloudflare Pages.
 
 ---
 
 ## Quick Start & Verification Gates
 
 ```powershell
-# 1. Build web app + XSS-safe widget + automated Cloudflare <25 MiB & security gates
+# 1. Build web app + XSS-safe widget + automated Cloudflare <25 MiB & dedupe gates
 cd web; npm run build
 
 # 2. Preview production bundle locally (with COOP/COEP headers)
 cd web; npm run preview
 
-# 3. Verify 20-case raw-input Python <-> JS parity (< 1e-5) after syncing Kaggle outputs
+# 3. Verify 20-case raw-input (10 tabular + 10 multimodal) Python <-> JS parity (< 1e-5)
 node tests/test_parity_py_vs_js.mjs
 ```
 

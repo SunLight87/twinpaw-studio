@@ -29,6 +29,8 @@ export interface OodDiagnostics {
   isPet: boolean;
   dismaxScore: number;
   triscoreFused: number;
+  calibratedFusionScore?: number | null;
+  usedCalibratedFusion?: boolean;
   imagenetPetProb: number | null;
   energy: number;
   minProtoDist: number;
@@ -108,10 +110,17 @@ export interface RescueTwinPet {
   emb_q8: number[];
 }
 
+export type RoutingPolicyMode = "dynamic_deficit" | "greedy_similarity" | "static_risk_argmax";
+
 export interface RescueTwinMatch {
   pet: RescueTwinPet;
   visualSimilarity: number;
-  routingPolicy: "stochastic_expected_exposure" | "dynamic_cumulative_deficit" | "preselected_widget";
+  routingPolicy:
+    | "stochastic_expected_exposure"
+    | "dynamic_cumulative_deficit"
+    | "preselected_widget"
+    | "greedy_similarity"
+    | "static_risk_argmax";
   candidatesConsidered: number;
   exposureCount: number;
   alternatives: { pet: RescueTwinPet; visualSimilarity: number }[];
@@ -140,6 +149,10 @@ export interface AdoptionProfileInput {
   videoAmt: number;
   name: string;
   description: string;
+  vision?: {
+    pawpularity: number;
+    embedding: number[] | Float32Array;
+  } | null;
 }
 
 export interface AdoptionPrediction {

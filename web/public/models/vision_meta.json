@@ -27,18 +27,29 @@
     "Blur"
   ],
   "ood_id_calibration": {
-    "energy_mean": 7.96745,
-    "energy_std": 0.64949,
-    "dist_mean": 1.54252,
-    "dist_std": 0.06016,
-    "flip_cos_mean": 0.98568,
-    "flip_cos_std": 0.01273,
-    "imagenet_pet_prob_p05": 0.1972
+    "energy_mean": 8.92425,
+    "energy_std": 0.80976,
+    "dist_mean": 1.71865,
+    "dist_std": 0.09013,
+    "flip_cos_mean": 0.96945,
+    "flip_cos_std": 0.01217,
+    "imagenet_pet_prob_p05": 0.1912
+  },
+  "ood_fusion": {
+    "w_in_logit": -2.68825,
+    "w_dismax_z": 0.16507,
+    "bias": -5.03212,
+    "cal_threshold_3pct_fpr": -0.3874,
+    "test_id_fpr_at_cal_thr": 0.0583,
+    "hard_id_human_cage_fpr": 0.0758,
+    "hard_id_n": 66,
+    "real_natural_ood_tpr_at_cal_thr": 0.9917,
+    "synth_ood_tpr_at_cal_thr": 1.0
   },
   "ood_thresholds": {
-    "dismax_triscore_reject": 2.581,
-    "dismax_borderline_lo": 2.081,
-    "imagenet_pet_prob_min": 0.0986,
-    "duplicate_hybrid_alert": 0.7539
+    "dismax_triscore_reject": 2.0275,
+    "dismax_borderline_lo": 1.5275,
+    "imagenet_pet_prob_min": 0.0956,
+    "duplicate_hybrid_alert": 0.6776
   }
 }

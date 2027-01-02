@@ -10,6 +10,7 @@ interface TreeNode {
 
 export interface RawParityFixture {
   case_id: number;
+  with_vision?: boolean;
   raw_input?: AdoptionProfileInput;
   features: number[];
   expected_raw_margin: number;
@@ -22,16 +23,27 @@ export interface AdoptionCompactBundle {
   license: string;
   feature_names: string[];
   global_long_stay_prior: number;
+  global_ord_wait_prior?: number;
   breed_te: Record<string, number>;
   state_te: Record<string, number>;
+  breed_ord_te?: Record<string, number>;
+  state_ord_te?: Record<string, number>;
   text_ridge: {
     intercept: number;
+    ord_intercept?: number;
+    ngram_max?: number;
     sublinear_tf: boolean;
-    terms: Record<string, [number, number]>;
+    terms: Record<string, number[]>;
+  };
+  vision_svd?: {
+    n_components: number;
+    default_pawpularity: number;
+    components: number[][];
   };
   lgb_offset: number;
   trees: TreeNode[];
-  calibration_mode?: "raw" | "platt" | "isotonic";
+  calibration_mode?: "raw" | "temperature" | "platt" | "isotonic";
+  temperature?: number;
   platt_calibration?: { coef: number; intercept: number } | null;
   isotonic_calibration?: {
     x_thresholds: number[];
@@ -108,42 +120,69 @@ export function evalIsotonic(x: number, xs: number[], ys: number[]): number {
   return ys[i0] + t * (ys[i1] - ys[i0]);
 }
 
-export function scoreTextRidge(rawText: string, bundle: AdoptionCompactBundle): number {
+/** Computes binary + ordinal TF-IDF Ridge scores matching scikit-learn TfidfVectorizer(token_pattern="[a-z0-9]{2,}", ngram_range=(1, ngram_max)). */
+export function scoreTextRidgePair(
+  rawText: string,
+  bundle: AdoptionCompactBundle
+): { binScore: number; ordScore: number } {
+  const defaultBin = Math.min(1, Math.max(0, bundle.text_ridge.intercept));
+  const defaultOrd = Math.min(1, Math.max(0, bundle.text_ridge.ord_intercept ?? 0.5));
   const cleaned = rawText
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  if (!cleaned) return Math.min(1, Math.max(0, bundle.text_ridge.intercept));
+  if (!cleaned) return { binScore: defaultBin, ordScore: defaultOrd };
 
-  const tokens = cleaned.split(" ");
+  const tokens = cleaned.split(" ").filter((t) => t.length >= 2);
+  const terms = bundle.text_ridge.terms;
+  const ngramMax = bundle.text_ridge.ngram_max ?? 1;
   const counts = new Map<string, number>();
-  for (const tok of tokens) {
-    if (tok.length < 2) continue;
-    if (Object.prototype.hasOwnProperty.call(bundle.text_ridge.terms, tok)) {
-      counts.set(tok, (counts.get(tok) ?? 0) + 1);
+
+  for (let i = 0; i < tokens.length; i++) {
+    const uni = tokens[i];
+    if (Object.prototype.hasOwnProperty.call(terms, uni)) {
+      counts.set(uni, (counts.get(uni) ?? 0) + 1);
+    }
+    if (ngramMax >= 2 && i + 1 < tokens.length) {
+      const bi = `${uni} ${tokens[i + 1]}`;
+      if (Object.prototype.hasOwnProperty.call(terms, bi)) {
+        counts.set(bi, (counts.get(bi) ?? 0) + 1);
+      }
     }
   }
   if (counts.size === 0) {
-    return Math.min(1, Math.max(0, bundle.text_ridge.intercept));
+    return { binScore: defaultBin, ordScore: defaultOrd };
   }
 
   let normSq = 0;
   const weights: [string, number][] = [];
   for (const [tok, cnt] of counts.entries()) {
     const tf = bundle.text_ridge.sublinear_tf ? 1 + Math.log(cnt) : cnt;
-    const [idf] = bundle.text_ridge.terms[tok];
+    const idf = terms[tok][0];
     const w = tf * idf;
     weights.push([tok, w]);
     normSq += w * w;
   }
   const norm = Math.sqrt(normSq) || 1;
-  let score = bundle.text_ridge.intercept;
+  let binScore = bundle.text_ridge.intercept;
+  let ordScore = bundle.text_ridge.ord_intercept ?? 0.5;
   for (const [tok, w] of weights) {
-    const [, coef] = bundle.text_ridge.terms[tok];
-    score += (w / norm) * coef;
+    const entry = terms[tok];
+    const nw = w / norm;
+    binScore += nw * entry[1];
+    if (entry.length >= 3) {
+      ordScore += nw * entry[2];
+    }
   }
-  return Math.min(1, Math.max(0, score));
+  return {
+    binScore: Math.min(1, Math.max(0, binScore)),
+    ordScore: Math.min(1, Math.max(0, ordScore)),
+  };
+}
+
+export function scoreTextRidge(rawText: string, bundle: AdoptionCompactBundle): number {
+  return scoreTextRidgePair(rawText, bundle).binScore;
 }
 
 const MIXED_OR_DOMESTIC_BREED_IDS = new Set([307, 266, 265, 264]);
@@ -152,6 +191,9 @@ export function buildFeatureVector(
   input: AdoptionProfileInput,
   bundle: AdoptionCompactBundle
 ): number[] {
+  const isV3 = bundle.model_version.includes("v3");
+  const isV2Plus = isV3 || bundle.model_version.includes("v2");
+
   const age = Math.min(240, Math.max(0, Number.isFinite(input.ageMonths) ? input.ageMonths : 12));
   const qty = Math.min(20, Math.max(1, Number.isFinite(input.quantity) ? input.quantity : 1));
   const fee = Math.min(1000, Math.max(0, Number.isFinite(input.feeRm) ? input.feeRm : 0));
@@ -163,7 +205,6 @@ export function buildFeatureVector(
     nameTrim.length >= 2 && !/no name|unnamed|puppy|kitten/i.test(nameTrim) ? 1 : 0;
 
   const desc = input.description || "";
-  // Codepoint length matches Python len(str) exactly even on astral emojis
   const descLen = Array.from(desc).length;
   const wordCount = desc.trim() ? desc.trim().split(/\s+/).length : 0;
   const exclCount = (desc.match(/!/g) || []).length;
@@ -184,29 +225,31 @@ export function buildFeatureVector(
     input.breed2Id !== undefined
       ? input.breed2Id > 0 && input.breed2Id !== input.breedId
       : input.hasSecondBreed;
-  const isMixed =
-    bundle.model_version.includes("v2")
-      ? MIXED_OR_DOMESTIC_BREED_IDS.has(input.breedId) || hasTrueSecondBreed
-      : input.breedId === 307 || input.hasSecondBreed;
+  const isMixed = isV2Plus
+    ? MIXED_OR_DOMESTIC_BREED_IDS.has(input.breedId) || hasTrueSecondBreed
+    : input.breedId === 307 || input.hasSecondBreed;
 
-  const blackFlag =
-    bundle.model_version.includes("v2")
-      ? input.isSolidBlack !== undefined
-        ? input.isSolidBlack
-        : input.isBlackPrimary && input.colorCount === 1
-      : input.isBlackPrimary;
+  const blackFlag = isV2Plus
+    ? input.isSolidBlack !== undefined
+      ? input.isSolidBlack
+      : input.isBlackPrimary && input.colorCount === 1
+    : input.isBlackPrimary;
 
+  const isCat = input.species === "cat" ? 1 : 0;
+  const logAge = Math.log1p(age);
+  const logPhoto = Math.log1p(photoAmt);
   const vacYes = input.vaccinated === 1 ? 1 : 0;
   const dewYes = input.dewormed === 1 ? 1 : 0;
   const sterYes = input.sterilized === 1 ? 1 : 0;
+
   const breedTe = bundle.breed_te[String(input.breedId)] ?? bundle.global_long_stay_prior;
   const stateTe = bundle.state_te[String(input.stateId)] ?? bundle.global_long_stay_prior;
-  const textScore = scoreTextRidge(desc, bundle);
+  const { binScore, ordScore } = scoreTextRidgePair(desc, bundle);
 
-  return [
-    input.species === "cat" ? 1 : 0,
+  const base: number[] = [
+    isCat,
     age,
-    Math.log1p(age),
+    logAge,
     age <= 3 ? 1 : 0,
     age >= 48 ? 1 : 0,
     isMixed ? 1 : 0,
@@ -233,7 +276,7 @@ export function buildFeatureVector(
     fee > 0 ? 1 : 0,
     input.stateId === 41326 || input.stateId === 41401 ? 1 : 0,
     photoAmt,
-    Math.log1p(photoAmt),
+    logPhoto,
     photoAmt === 0 ? 1 : 0,
     videoAmt,
     hasName,
@@ -244,10 +287,61 @@ export function buildFeatureVector(
     upperRatio,
     hasUrgent,
     hasFriendly,
+  ];
+
+  if (!isV3) {
+    base.push(breedTe, stateTe, binScore);
+    return base;
+  }
+
+  // V3 Domain + Malaysian Bilingual + Ordinal + Modality-Dropout Multimodal Vision Features
+  const isUnsterAdult = input.sterilized === 2 && age >= 6 ? 1 : 0;
+  const isBatchLitter = qty >= 2 ? 1 : 0;
+  const ageXCat = logAge * isCat;
+  const photoXAge = logPhoto * logAge;
+  const feePerPet = Math.min(1000, Math.max(0, fee / Math.max(qty, 1)));
+  const hasContact = /whatsapp|wa\.me|call|sms|contact|01[0-9]|email|@/i.test(desc) ? 1 : 0;
+  const hasMalay = /kucing|anjing|tolong|bantu|percuma|makan|rumah|comel|manja|anak/i.test(desc) ? 1 : 0;
+
+  const ordPrior = bundle.global_ord_wait_prior ?? 0.5;
+  const breedOrdTe = bundle.breed_ord_te?.[String(input.breedId)] ?? ordPrior;
+  const stateOrdTe = bundle.state_ord_te?.[String(input.stateId)] ?? ordPrior;
+
+  base.push(
+    isUnsterAdult,
+    isBatchLitter,
+    ageXCat,
+    photoXAge,
+    feePerPet,
+    hasContact,
+    hasMalay,
     breedTe,
     stateTe,
-    textScore,
-  ];
+    breedOrdTe,
+    stateOrdTe,
+    binScore,
+    ordScore
+  );
+
+  // Unified Multimodal Vision Block (14 floats: has_vision, vis_pawpularity, vis_svd_0..11)
+  const svdSpec = bundle.vision_svd;
+  const nComp = svdSpec?.n_components ?? 12;
+  if (input.vision && input.vision.embedding && svdSpec && svdSpec.components.length === nComp) {
+    const emb = input.vision.embedding;
+    base.push(1, input.vision.pawpularity);
+    for (let k = 0; k < nComp; k++) {
+      const comp = svdSpec.components[k];
+      let dot = 0;
+      const len = Math.min(comp.length, emb.length);
+      for (let j = 0; j < len; j++) dot += comp[j] * emb[j];
+      base.push(dot);
+    }
+  } else {
+    base.push(0, svdSpec?.default_pawpularity ?? 38.0);
+    for (let k = 0; k < nComp; k++) base.push(0);
+  }
+
+  return base;
 }
 
 export function predictFromFeatureVector(
@@ -258,10 +352,12 @@ export function predictFromFeatureVector(
   const probRaw = sigmoid(rawMargin);
 
   let probCalibrated = probRaw;
-  if (bundle.calibration_mode === "platt" && bundle.platt_calibration) {
+  if (bundle.calibration_mode === "temperature" && bundle.temperature && bundle.temperature > 0) {
+    probCalibrated = sigmoid(rawMargin / bundle.temperature);
+  } else if (bundle.calibration_mode === "platt" && bundle.platt_calibration) {
     const pClip = Math.min(1 - 1e-6, Math.max(1e-6, probRaw));
-    const logit = Math.log(pClip / (1 - pClip));
-    probCalibrated = sigmoid(bundle.platt_calibration.coef * logit + bundle.platt_calibration.intercept);
+    const logitVal = Math.log(pClip / (1 - pClip));
+    probCalibrated = sigmoid(bundle.platt_calibration.coef * logitVal + bundle.platt_calibration.intercept);
   } else if (
     bundle.calibration_mode !== "raw" &&
     bundle.isotonic_calibration &&
@@ -341,9 +437,6 @@ export function predictAdoptionRisk(
         ? "Moderate Wait Risk"
         : "Faster Adoption Outlook";
 
-  // Observational listing completeness sensitivity only.
-  // Deliberately excludes confounded medical fields (sterilized/vaccinated correlate with longer
-  // prior shelter stay in historical PetFinder logs and belong in CareMilestone, not causal What-Ifs).
   const sensitivitySpecs: { label: string; mod: Partial<AdoptionProfileInput> }[] = [];
   if (input.photoAmt < 5) {
     sensitivitySpecs.push({ label: "Upload 5 clear photos", mod: { photoAmt: 5 } });
@@ -352,7 +445,7 @@ export function predictAdoptionRisk(
     sensitivitySpecs.push({
       label: "Expand warm personality bio (220+ chars)",
       mod: {
-        description: `${input.description} Friendly, affectionate, gentle with people, litter or house trained, and ready for a loving permanent home.`,
+        description: `${input.description} Friendly, affectionate, gentle with people, litter or house trained, and ready for a loving permanent home. WhatsApp to meet.`,
       },
     });
   }
@@ -373,7 +466,6 @@ export function predictAdoptionRisk(
     };
   });
 
-  // Transparent rule-based campaign triage (aligned 1:1 with production audit policy)
   const milestone = recommendMilestone(input, probCalibrated);
   const askRm = campaignGoalRm ?? milestone.goal_rm;
   let anomalyScore = 0.08;

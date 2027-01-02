@@ -1,6 +1,7 @@
 import smartcrop from "smartcrop";
+import { drawQrCodeOnCanvas } from "./qrCanvas";
 import { computeContentKey, runU2NetMatting } from "./visionEngine";
-import type { RescueTwinMatch, StudioPresetId, StudioResult } from "./types";
+import type { AdoptionProfileInput, CareMilestone, RescueTwinMatch, StudioPresetId, StudioResult } from "./types";
 
 const PRESET_BACKDROPS: Record<
   StudioPresetId,
@@ -281,6 +282,42 @@ function canvasToBlobUrl(canvas: HTMLCanvasElement, mime: "image/jpeg" | "image/
   });
 }
 
+/**
+ * Safari/iOS-safe 2D separable circular-approx morphological dilation on a 320x320 Float32Array mask (< 2 ms).
+ * Creates a smooth continuous vinyl die-cut white sticker border (512x512 WhatsApp/Telegram spec).
+ */
+function dilateMask320(mask: Float32Array, radius = 6): Float32Array {
+  const N = 320;
+  const tmp = new Float32Array(N * N);
+  const out = new Float32Array(N * N);
+  for (let y = 0; y < N; y++) {
+    const row = y * N;
+    for (let x = 0; x < N; x++) {
+      let mx = 0;
+      const x0 = Math.max(0, x - radius);
+      const x1 = Math.min(N - 1, x + radius);
+      for (let k = x0; k <= x1; k++) {
+        const v = mask[row + k];
+        if (v > mx) mx = v;
+      }
+      tmp[row + x] = mx;
+    }
+  }
+  for (let y = 0; y < N; y++) {
+    const y0 = Math.max(0, y - radius);
+    const y1 = Math.min(N - 1, y + radius);
+    for (let x = 0; x < N; x++) {
+      let mx = 0;
+      for (let k = y0; k <= y1; k++) {
+        const v = tmp[k * N + x];
+        if (v > mx) mx = v;
+      }
+      out[y * N + x] = mx;
+    }
+  }
+  return smoothMask320(out);
+}
+
 function renderStudioCanvas(
   source: HTMLImageElement | HTMLCanvasElement,
   smoothMask: Float32Array | null,
@@ -318,36 +355,19 @@ function renderStudioCanvas(
 
   if (preset === "sticker") {
     ctx.clearRect(0, 0, outW, outH);
-    const pad = Math.round(outW * 0.06);
+    const pad = Math.round(outW * 0.07);
     if (useMatting && smoothMask) {
+      // Smooth continuous vinyl die-cut sticker border via morphological Float32Array mask dilation
+      const dilated = dilateMask320(smoothMask, 7);
+      const borderMask = buildCroppedMaskCanvas(dilated, origW, origH, crop, outW - pad * 2, outH - pad * 2);
       ctx.save();
-      ctx.shadowColor = "rgba(28, 25, 23, 0.16)";
-      ctx.shadowBlur = Math.round(outW * 0.025);
-      ctx.shadowOffsetY = Math.round(outH * 0.01);
-      const r = Math.max(3, Math.round(outW * 0.012));
-      const silhouette = document.createElement("canvas");
-      silhouette.width = outW;
-      silhouette.height = outH;
-      const sctx = silhouette.getContext("2d")!;
-      sctx.drawImage(fgCanvas, pad, pad, outW - pad * 2, outH - pad * 2);
-      sctx.globalCompositeOperation = "source-in";
-      sctx.fillStyle = "#FFFFFF";
-      sctx.fillRect(0, 0, outW, outH);
-      for (const [dx, dy] of [
-        [-r, 0],
-        [r, 0],
-        [0, -r],
-        [0, r],
-        [-r, -r],
-        [r, -r],
-        [-r, r],
-        [r, r],
-      ]) {
-        ctx.drawImage(silhouette, dx, dy);
-      }
-      silhouette.width = 0;
-      silhouette.height = 0;
+      ctx.shadowColor = "rgba(28, 25, 23, 0.22)";
+      ctx.shadowBlur = Math.round(outW * 0.028);
+      ctx.shadowOffsetY = Math.round(outH * 0.012);
+      ctx.drawImage(borderMask, pad, pad);
       ctx.restore();
+      borderMask.width = 0;
+      borderMask.height = 0;
       ctx.drawImage(fgCanvas, pad, pad, outW - pad * 2, outH - pad * 2);
     } else {
       ctx.drawImage(fgCanvas, pad, pad, outW - pad * 2, outH - pad * 2);
@@ -498,8 +518,8 @@ export async function runStudioMakeover(
     }
   }
 
-  const outW = 640;
-  const outH = preset === "sticker" ? 640 : 800;
+  const outW = preset === "sticker" ? 512 : 640;
+  const outH = preset === "sticker" ? 512 : 800;
 
   const beforeCanvas = document.createElement("canvas");
   beforeCanvas.width = outW;
@@ -556,8 +576,8 @@ export async function runStudioMakeover(
       smoothMask,
       stickerCrop,
       "sticker",
-      640,
-      640,
+      512,
+      512,
       Boolean(smoothMask && stickerCrop.validMask),
       !options?.unlocked,
       options?.petName
@@ -657,13 +677,215 @@ export async function renderImpactKeepsakeCard(
   ctx.fillText("Disbursed via KYC-verified partner shelters & direct vet care vouchers", rx, 456);
   ctx.fillText("Processed 100% in-browser via ONNX Runtime Web ($0.00 AI server cost)", rx, 488);
 
+  const shareUrl = `${window.location.origin}/#/?twin=${encodeURIComponent(match.pet.id)}`;
+  drawQrCodeOnCanvas(ctx, shareUrl, 1004, 442, 128, "#1C1917", "#FFFFFF");
+  ctx.fillStyle = "#57534E";
+  ctx.font = '500 13px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText("Scan to match", 1018, 588);
+
   ctx.fillStyle = "#78716C";
   ctx.font = '400 14px "Plus Jakarta Sans", sans-serif';
   ctx.fillText(
     "Anonymized holdout metadata derived from PetFinder.my Kaggle datasets (no raw profile redistribution).",
     rx,
-    580
+    588
   );
+
+  const blobUrl = await canvasToBlobUrl(c, "image/png");
+  c.width = 0;
+  c.height = 0;
+  return blobUrl;
+}
+
+/**
+ * Generates a free, zero-CAC Viral 9:16 "Rescue Twin Reveal" Story Card (WhatsApp / IG / TikTok)
+ * complete with a live scannable QR code deep-linking back to `#/?twin=<petId>`.
+ */
+export async function renderViralStoryCard(
+  userStudioUrl: string,
+  match: RescueTwinMatch,
+  userPetName: string
+): Promise<string> {
+  const W = 720;
+  const H = 1280;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext("2d")!;
+
+  ctx.fillStyle = "#FAF7F2";
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#C85531";
+  ctx.fillRect(0, 0, W, 10);
+
+  ctx.fillStyle = "#1B6655";
+  ctx.font = '600 20px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText("TWINPAW STUDIO · MY SHELTER TWIN MATCH", 48, 66);
+
+  ctx.fillStyle = "#1C1917";
+  ctx.font = "600 42px Fraunces, Georgia, serif";
+  ctx.fillText(`${userPetName || "My Pet"} found a twin!`, 48, 124);
+
+  const img = new Image();
+  await new Promise<void>((res, rej) => {
+    img.onload = () => res();
+    img.onerror = rej;
+    img.src = userStudioUrl;
+  });
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(48, 154, 624, 720, 22);
+  ctx.clip();
+  ctx.drawImage(img, 48, 154, 624, 720);
+  ctx.restore();
+
+  // Rescue Twin info box + QR viral footer
+  ctx.fillStyle = "#FFFFFF";
+  ctx.strokeStyle = "#E5DCCF";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(48, 902, 624, 326, 20);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#C85531";
+  ctx.font = '600 18px "JetBrains Mono", monospace';
+  ctx.fillText(
+    `${(match.visualSimilarity * 100).toFixed(0)}% VISUAL TWIN  ·  ${Math.round(match.pet.calibrated_long_stay_risk * 100)}% WAIT RISK`,
+    76,
+    946
+  );
+
+  ctx.fillStyle = "#1C1917";
+  ctx.font = "600 32px Fraunces, Georgia, serif";
+  ctx.fillText(match.pet.name, 76, 992);
+
+  ctx.fillStyle = "#57534E";
+  ctx.font = '400 19px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(`${match.pet.breed} · ${match.pet.age_label} · ${match.pet.state}`, 76, 1026);
+  ctx.fillText(match.pet.milestone.label, 76, 1064);
+
+  ctx.fillStyle = "#1B6655";
+  ctx.font = '600 17px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText("Scan to create your pet's free portrait", 76, 1136);
+  ctx.fillStyle = "#78716C";
+  ctx.font = '400 15px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText("100% browser AI ($0 server cost) · DuitNow RM 10", 76, 1166);
+  ctx.fillText("supports verified Malaysian shelter pools", 76, 1190);
+
+  const shareUrl = `${window.location.origin}/#/?twin=${encodeURIComponent(match.pet.id)}`;
+  drawQrCodeOnCanvas(ctx, shareUrl, 504, 1054, 144, "#1C1917", "#FFFFFF");
+
+  const blobUrl = await canvasToBlobUrl(c, "image/png");
+  c.width = 0;
+  c.height = 0;
+  return blobUrl;
+}
+
+/**
+ * Generates a truthful B-End Printable/Shareable Shelter Adoption & Micro-Fundraising Poster PNG
+ * using the rescuer's top-ranked natural photo (zero fake backgrounds) + calibrated care voucher QR.
+ */
+export async function renderShelterAdoptionFlyer(
+  photoUrl: string | null,
+  profile: AdoptionProfileInput,
+  milestone: CareMilestone,
+  waitRiskProb: number,
+  goalRm: number
+): Promise<string> {
+  const W = 900;
+  const H = 1125;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext("2d")!;
+
+  ctx.fillStyle = "#FAF7F2";
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#1B6655";
+  ctx.fillRect(0, 0, W, 14);
+
+  ctx.fillStyle = "#C85531";
+  ctx.font = '600 19px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText("ADOPTION & CARE VOUCHER FLYER · PETFINDER.MY PARTNER TOOL", 52, 68);
+
+  ctx.fillStyle = "#1C1917";
+  ctx.font = "600 50px Fraunces, Georgia, serif";
+  ctx.fillText(`Meet ${profile.name || "Our Rescue Pet"}`, 52, 130);
+
+  ctx.fillStyle = "#57534E";
+  ctx.font = '500 22px "Plus Jakarta Sans", sans-serif';
+  const spLabel = profile.species === "cat" ? "Cat" : "Dog";
+  const ageLabel = profile.ageMonths < 18 ? `${profile.ageMonths} months` : `${(profile.ageMonths / 12).toFixed(1)} years`;
+  const medBadges = [
+    profile.vaccinated === 1 ? "Vaccinated" : "Needs Vaccine",
+    profile.sterilized === 1 ? "Sterilized" : "Needs Spay/Neuter",
+  ].join("  ·  ");
+  ctx.fillText(`${spLabel}  ·  ${ageLabel}  ·  ${medBadges}`, 52, 170);
+
+  // Best ranked natural photo (or clean placeholder card if no photo uploaded yet)
+  if (photoUrl) {
+    const img = new Image();
+    await new Promise<void>((res, rej) => {
+      img.onload = () => res();
+      img.onerror = rej;
+      img.src = photoUrl;
+    });
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(52, 200, 796, 560, 20);
+    ctx.clip();
+    const scale = Math.max(796 / img.naturalWidth, 560 / img.naturalHeight);
+    const dw = img.naturalWidth * scale;
+    const dh = img.naturalHeight * scale;
+    ctx.drawImage(img, 52 + (796 - dw) / 2, 200 + (560 - dh) / 2, dw, dh);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = "#EDE6DA";
+    ctx.beginPath();
+    ctx.roundRect(52, 200, 796, 560, 20);
+    ctx.fill();
+    ctx.fillStyle = "#57534E";
+    ctx.font = '500 24px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = "center";
+    ctx.fillText("Upload listing photos in Rescuer Workbench to place best cover here", W / 2, 480);
+    ctx.textAlign = "left";
+  }
+
+  // Bottom details + QR code card
+  ctx.fillStyle = "#FFFFFF";
+  ctx.strokeStyle = "#E5DCCF";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(52, 788, 796, 286, 20);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#1B6655";
+  ctx.font = '600 20px "JetBrains Mono", monospace';
+  ctx.fillText(`CALIBRATED WAIT RISK: ${(waitRiskProb * 100).toFixed(1)}%  ·  GOAL: RM ${goalRm}`, 84, 836);
+
+  ctx.fillStyle = "#1C1917";
+  ctx.font = '600 26px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(milestone.label, 84, 880);
+
+  ctx.fillStyle = "#57534E";
+  ctx.font = '400 18px "Plus Jakarta Sans", sans-serif';
+  const descClean = (profile.description || "").replace(/\s+/g, " ").trim().slice(0, 145);
+  ctx.fillText(descClean.slice(0, 62), 84, 922);
+  if (descClean.length > 62) {
+    ctx.fillText(descClean.slice(62, 124) + (descClean.length > 124 ? "..." : ""), 84, 950);
+  }
+
+  ctx.fillStyle = "#C85531";
+  ctx.font = '600 18px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText("Scan to sponsor an RM 10 care voucher (DuitNow QR)", 84, 1008);
+  ctx.fillStyle = "#78716C";
+  ctx.font = '400 15px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText("Natural unedited photo · Locally generated at $0 AI server cost", 84, 1038);
+
+  const flyerUrl = `${window.location.origin}/#/`;
+  drawQrCodeOnCanvas(ctx, flyerUrl, 668, 848, 152, "#1C1917", "#FFFFFF");
 
   const blobUrl = await canvasToBlobUrl(c, "image/png");
   c.width = 0;

@@ -45,6 +45,9 @@ export const ValidationPage: React.FC = () => {
   const retrieval = m.vision_modeling?.same_pet_retrieval || null;
   const ranking = m.vision_modeling?.cover_ranking_benchmark || null;
   const ood = m.anti_abuse?.ood_non_pet_benchmark || m.studio_and_antiabuse?.ood_non_pet_benchmark || {};
+  const oodReal = m.anti_abuse?.ood_tier2_real_natural || null;
+  const oodSynth = m.anti_abuse?.ood_tier1_synthetic || null;
+  const oodOp = m.anti_abuse?.ood_fusion_operating_point || null;
   const dup = m.anti_abuse?.duplicate_photo_benchmark || m.studio_and_antiabuse?.duplicate_photo_benchmark || {};
   const cohorts = m.adoption_modeling?.cohort_error_analysis || [];
   const nullCheck = m.adoption_modeling?.permutation_null_auc;
@@ -125,10 +128,16 @@ export const ValidationPage: React.FC = () => {
               <div className="rounded bg-[var(--bg-canvas)] p-3">
                 <div className="font-sans text-[var(--ink-muted)]">Same-Pet Recall@5 (PetID-2 → 1)</div>
                 <div className="mt-1 text-lg font-semibold text-[var(--accent-teal)]">
-                  {fmtPct(retrieval.v2_multiattr_recall_at_5, 1)}
+                  {fmtPct(retrieval.v3_infonce_128d_recall_at_5 ?? retrieval.v2_multiattr_recall_at_5, 1)}
                 </div>
                 <div className="text-[11px] text-[var(--ink-muted)]">
-                  vs 2-class baseline {fmtPct(retrieval.baseline_2class_recall_at_5, 1)}
+                  2-cls {fmtPct(retrieval.baseline_2class_recall_at_5, 1)}
+                  {retrieval.pca_128d_zeroshot_recall_at_5 !== undefined
+                    ? ` · PCA-128 ${fmtPct(retrieval.pca_128d_zeroshot_recall_at_5, 1)}`
+                    : ""}
+                  {retrieval.raw_imagenet_576d_recall_at_5 !== undefined
+                    ? ` · 576-d ${fmtPct(retrieval.raw_imagenet_576d_recall_at_5, 1)}`
+                    : ""}
                 </div>
               </div>
             )}
@@ -152,15 +161,31 @@ export const ValidationPage: React.FC = () => {
             3. Quantitative Anti-Abuse Benchmarks
           </div>
           <div className="space-y-2 text-xs">
-            <div className="rounded bg-[var(--bg-canvas)] p-3">
-              <div className="font-semibold">Layer 1 · Non-Pet OOD Rejection (Disjoint Cal/Test AUROC)</div>
-              <div className="mt-1 flex flex-wrap gap-3 font-mono-num text-[var(--ink-secondary)]">
+            <div className="rounded bg-[var(--bg-canvas)] p-3 space-y-1.5">
+              <div className="font-semibold">
+                Layer 1 · Non-Pet OOD Rejection ({oodReal ? "3-Tier Real Natural Photos + Synthetic" : "Disjoint Cal/Test AUROC"})
+              </div>
+              <div className="flex flex-wrap gap-3 font-mono-num text-[var(--ink-secondary)]">
                 <span>MSP: {fmtNum(ood.msp_ood?.auroc, 4)}</span>
                 <span>DisMax: {fmtNum(ood.dismax_ood?.auroc, 4)}</span>
+                {ood.imagenet_only_ood && <span>ImageNet-1K: {fmtNum(ood.imagenet_only_ood?.auroc, 4)}</span>}
                 <span className="font-semibold text-[var(--accent-teal)]">
-                  Fused OOD: {fmtNum((ood.imagenet_plus_dismax_ood ?? ood.dismax_triscore_ood)?.auroc, 4)}
+                  Calibrated Fusion: {fmtNum((ood.imagenet_plus_dismax_ood ?? ood.dismax_triscore_ood)?.auroc, 4)}
                 </span>
               </div>
+              {oodReal && oodSynth && oodOp && (
+                <div className="grid grid-cols-1 gap-1 pt-1 text-[11px] font-mono-num text-[var(--ink-muted)]">
+                  <div>
+                    Real Natural OOD (Imagenette 9 non-pet): AUC {fmtNum(oodReal.calibrated_fused_ood?.auroc, 4)} (TPR@3%FPR {fmtPct(oodReal.calibrated_fused_ood?.tpr_at_3pct_fpr, 1)})
+                  </div>
+                  <div>
+                    Synthetic UI / Receipts OOD: AUC {fmtNum(oodSynth.calibrated_fused_ood?.auroc, 4)}
+                  </div>
+                  <div>
+                    Hard-ID Rescue Human/Cage FPR: {fmtPct(oodOp.hard_id_human_cage_fpr, 1)} (n={oodOp.hard_id_n})
+                  </div>
+                </div>
+              )}
             </div>
             <div className="rounded bg-[var(--bg-canvas)] p-3">
               <div className="font-semibold">Layer 2 · Stolen-Photo Near-Duplicate (Recall @ 1% FPR)</div>

@@ -25,7 +25,13 @@ interface U2NetRunReq {
   releaseAfter?: boolean;
 }
 
-type WorkerReq = VisionRunReq | U2NetRunReq;
+interface WarmupReq {
+  id: number;
+  type: "warmup";
+  modelUrl: string;
+}
+
+type WorkerReq = VisionRunReq | U2NetRunReq | WarmupReq;
 
 const workerGlobal = globalThis as unknown as {
   location: Location;
@@ -106,6 +112,12 @@ async function getU2NetSession(modelUrl: string): Promise<ort.InferenceSession> 
 
 async function handleRequest(req: WorkerReq): Promise<void> {
   try {
+    if (req.type === "warmup") {
+      await getVisionSession(req.modelUrl);
+      workerGlobal.postMessage({ id: req.id, ok: true, backend: activeBackendLabel });
+      return;
+    }
+
     if (req.type === "vision") {
       const sess = await getVisionSession(req.modelUrl);
       const imageTensor = new ort.Tensor("float32", req.imageData, [1, 3, req.imgSize, req.imgSize]);

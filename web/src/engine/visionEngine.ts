@@ -15,6 +15,12 @@ export interface VisionMeta {
     flip_cos_mean: number;
     flip_cos_std: number;
   };
+  ood_fusion?: {
+    w_in_logit: number;
+    w_dismax_z: number;
+    bias: number;
+    cal_threshold_3pct_fpr: number;
+  };
   ood_thresholds: {
     dismax_triscore_reject: number;
     dismax_borderline_lo: number;
@@ -396,6 +402,21 @@ export function clearSeenDuplicateHistory(): void {
   }
 }
 
+let warmupTriggered = false;
+
+/** Silently pre-initializes the ONNX vision session inside the background Worker after page idle. */
+export async function warmupVisionWorker(baseUrl = "/models"): Promise<void> {
+  if (warmupTriggered) return;
+  warmupTriggered = true;
+  try {
+    const meta = await loadVisionMeta(baseUrl);
+    const modelUrl = `${window.location.origin}${baseUrl}/${meta.model_file || "twinpaw_vision.onnx"}`;
+    await postWorkerRequest<{ id: number; ok: boolean }>({ type: "warmup", modelUrl }, []);
+  } catch {
+    warmupTriggered = false;
+  }
+}
+
 export async function analyzePetImage(
   source: HTMLImageElement | HTMLCanvasElement,
   options?: {
@@ -474,25 +495,46 @@ export async function analyzePetImage(
   const imagenetMin = thr.imagenet_pet_prob_min ?? 0.08;
   const failedImagenet = imagenetPetProb !== null && imagenetPetProb < imagenetMin;
   const failedDismax = triscoreFused >= thr.dismax_triscore_reject;
-  const isPet = !failedImagenet && !failedDismax;
+
+  // V3 Disjoint-Calibrated 2-Parameter Logistic OOD Fusion (preferred when present in vision_meta.json)
+  let calibratedFusionScore: number | null = null;
+  let usedCalibratedFusion = false;
+  let isPet = !failedImagenet && !failedDismax;
+  let activeThreshold = thr.dismax_triscore_reject;
+
+  if (meta.ood_fusion && imagenetPetProb !== null) {
+    usedCalibratedFusion = true;
+    const pClip = Math.min(1 - 1e-4, Math.max(1e-4, imagenetPetProb));
+    const inLogit = Math.log(pClip / (1 - pClip));
+    calibratedFusionScore =
+      meta.ood_fusion.w_in_logit * inLogit +
+      meta.ood_fusion.w_dismax_z * dismaxScore +
+      meta.ood_fusion.bias;
+    activeThreshold = meta.ood_fusion.cal_threshold_3pct_fpr;
+    isPet = calibratedFusionScore < activeThreshold;
+  }
 
   const ood: OodDiagnostics = {
     isPet,
     dismaxScore,
     triscoreFused,
+    calibratedFusionScore,
+    usedCalibratedFusion,
     imagenetPetProb,
     energy,
     minProtoDist,
     flipCosine,
     triggeredTriScore,
-    threshold: thr.dismax_triscore_reject,
+    threshold: activeThreshold,
     reason: isPet
       ? `Verified ${dogProb >= catProb ? "Dog" : "Cat"} (${(Math.max(dogProb, catProb) * 100).toFixed(1)}% confidence${
           imagenetPetProb !== null ? `, ImageNet pet ${(imagenetPetProb * 100).toFixed(0)}%` : ""
         })`
-      : failedImagenet
-        ? `Non-pet image blocked locally (ImageNet dog/cat probability ${((imagenetPetProb ?? 0) * 100).toFixed(1)}% < ${(imagenetMin * 100).toFixed(0)}%)`
-        : `Out-of-distribution non-pet image blocked locally (OOD score ${triscoreFused.toFixed(2)} >= ${thr.dismax_triscore_reject.toFixed(2)})`,
+      : usedCalibratedFusion
+        ? `Non-pet image blocked locally (calibrated OOD fusion ${(calibratedFusionScore ?? 0).toFixed(2)} >= ${activeThreshold.toFixed(2)}; ImageNet pet ${((imagenetPetProb ?? 0) * 100).toFixed(1)}%)`
+        : failedImagenet
+          ? `Non-pet image blocked locally (ImageNet dog/cat probability ${((imagenetPetProb ?? 0) * 100).toFixed(1)}% < ${(imagenetMin * 100).toFixed(0)}%)`
+          : `Out-of-distribution non-pet image blocked locally (OOD score ${triscoreFused.toFixed(2)} >= ${thr.dismax_triscore_reject.toFixed(2)})`,
   };
 
   const flags: CompositionFlag[] = meta.flag_cols.map((col, idx) => {

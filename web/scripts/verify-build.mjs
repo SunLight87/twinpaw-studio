@@ -62,6 +62,11 @@ if (fs.existsSync(headersPath)) {
   }
 }
 
+const dupWasm = fs.readdirSync(path.join(dist, "assets")).filter((f) => /^ort-wasm-.*\.wasm$/.test(f));
+if (dupWasm.length > 0) {
+  errors.push(`Duplicate ORT WASM bloat in dist/assets/: ${dupWasm.join(", ")} (already served via dist/ort/)`);
+}
+
 const entryJs = fs.readdirSync(path.join(dist, "assets")).find((f) => /^index-.*\.js$/.test(f));
 if (entryJs) {
   const txt = fs.readFileSync(path.join(dist, "assets", entryJs), "utf8");

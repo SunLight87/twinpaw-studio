@@ -4,6 +4,7 @@ import {
   HeartHandshake,
   RefreshCw,
   Scissors,
+  Share2,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
@@ -22,6 +23,7 @@ import type {
   FundSplit,
   LedgerEntry,
   RescueTwinMatch,
+  RoutingPolicyMode,
   StudioPresetId,
   StudioResult,
   VisionAnalysis,
@@ -55,6 +57,7 @@ export const StudioHome: React.FC<StudioHomeProps> = ({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const activeCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const activeCacheHintRef = useRef<string>("img");
+  const lastRenderedNameRef = useRef<string>("Mochi");
   const jobIdRef = useRef<number>(0);
   const ledgerSectionRef = useRef<HTMLElement | null>(null);
   const ledgerLoadedRef = useRef<boolean>(false);
@@ -65,9 +68,12 @@ export const StudioHome: React.FC<StudioHomeProps> = ({
 
   const [petName, setPetName] = useState("Mochi");
   const [preset, setPreset] = useState<StudioPresetId>("magazine");
-  const [mattingEnabled, setMattingEnabled] = useState<boolean>(false);
+  const [mattingEnabled, setMattingEnabled] = useState<boolean>(true);
+  const [routingMode, setRoutingMode] = useState<RoutingPolicyMode>("dynamic_deficit");
   const [busyStage, setBusyStage] = useState<string | null>(null);
+  const [mattingUpgrading, setMattingUpgrading] = useState<boolean>(false);
   const [stickerBusy, setStickerBusy] = useState<boolean>(false);
+  const [storyBusy, setStoryBusy] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [analysis, setAnalysis] = useState<VisionAnalysis | null>(null);
@@ -130,6 +136,19 @@ export const StudioHome: React.FC<StudioHomeProps> = ({
 
   useEffect(() => {
     loadRescueTwinIndex().then(setTwinIndex).catch(() => {});
+    // Silent background Worker ONNX warmup after initial paint so first user upload runs in ~50 ms
+    const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number })
+      .requestIdleCallback;
+    const warm = () => {
+      import("../engine/visionEngine")
+        .then((m) => m.warmupVisionWorker())
+        .catch(() => {});
+    };
+    if (typeof ric === "function") {
+      ric(warm, { timeout: 1500 });
+    } else {
+      window.setTimeout(warm, 900);
+    }
   }, []);
 
   // Lazy-fetch optional /api/ledger only when the ledger scrolls near viewport (0 Worker hits on bounce)
@@ -189,9 +208,11 @@ export const StudioHome: React.FC<StudioHomeProps> = ({
     }
   ) => {
     const jobId = ++jobIdRef.current;
+    lastRenderedNameRef.current = opts.nextPetName;
     setErrorMsg(null);
     setUnlocked(false);
     setPaidSplit(null);
+    setMattingUpgrading(false);
     replaceKeepsakeUrl(null);
     setBusyStage("Loading browser worker AI and running OOD + visual analysis...");
 
@@ -235,28 +256,49 @@ export const StudioHome: React.FC<StudioHomeProps> = ({
       }
 
       const usePreset = opts.overridePreset ?? preset;
-      const shouldMatte = opts.useMatting ?? (mattingEnabled || usePreset === "sticker");
-      setBusyStage(
-        shouldMatte
-          ? "Running Apache-2.0 u2netp matting inside background worker..."
-          : "Composing fast non-destructive studio keepsake locally..."
-      );
+      const wantAutoMatte = opts.useMatting ?? (mattingEnabled || usePreset === "sticker");
 
-      const st = await studioMod.runStudioMakeover(decoded.canvas, vis.pawpularity, usePreset, {
+      // Stage A (~50-90 ms): Instant smartcrop studio preview + Rescue Twin match
+      setBusyStage("Composing instant studio preview locally...");
+      const fastStudio = await studioMod.runStudioMakeover(decoded.canvas, vis.pawpularity, usePreset, {
         unlocked: false,
         petName: opts.nextPetName,
         cacheKeyHint: opts.cacheKeyHint,
-        skipMatting: !shouldMatte,
+        skipMatting: usePreset !== "sticker",
       });
       if (jobId !== jobIdRef.current) return;
-      replaceStudio(st);
+      replaceStudio(fastStudio);
 
       const match = matchRescueTwin(vis.embedding, vis.species, idx, {
         useDynamicDeficit: true,
+        policyOverride: routingMode,
         preselectedPetId: preselectedTwinId,
         globalCounts: globalPetCounts,
       });
       setTwinMatch(match);
+      setBusyStage(null);
+
+      // Stage B (~0.9-1.1 s in background Worker, 0 ms UI freeze): Seamless neural u2netp studio bokeh upgrade
+      if (wantAutoMatte && usePreset !== "sticker") {
+        setMattingUpgrading(true);
+        try {
+          const mattedStudio = await studioMod.runStudioMakeover(decoded.canvas, vis.pawpularity, usePreset, {
+            unlocked: false,
+            petName: opts.nextPetName,
+            cacheKeyHint: opts.cacheKeyHint,
+            skipMatting: false,
+          });
+          if (jobId === jobIdRef.current) {
+            replaceStudio(mattedStudio);
+          } else {
+            revokeStudioUrls([mattedStudio.beforeUrl, mattedStudio.afterUrl]);
+          }
+        } catch {
+          // Keep Stage A fast framing intact if matting fails on constrained devices
+        } finally {
+          if (jobId === jobIdRef.current) setMattingUpgrading(false);
+        }
+      }
     } catch (err) {
       if (jobId === jobIdRef.current) {
         setErrorMsg(err instanceof Error ? err.message : String(err));
@@ -264,6 +306,7 @@ export const StudioHome: React.FC<StudioHomeProps> = ({
     } finally {
       if (jobId === jobIdRef.current) {
         setBusyStage(null);
+        setMattingUpgrading(false);
       }
     }
   };
@@ -290,6 +333,8 @@ export const StudioHome: React.FC<StudioHomeProps> = ({
   ) => {
     if (!activeCanvasRef.current || !analysis || !analysis.ood.isPet) return;
     const jobId = ++jobIdRef.current;
+    lastRenderedNameRef.current = nextPetName;
+    setMattingUpgrading(false);
     setBusyStage(
       nextMatting ? `Rendering ${PRESET_LABELS[nextPreset]} (cached worker matte)...` : `Rendering ${PRESET_LABELS[nextPreset]}...`
     );
@@ -344,24 +389,48 @@ export const StudioHome: React.FC<StudioHomeProps> = ({
     void rerenderActiveCanvas(preset, nextMatting, petName, unlocked, paidSplit);
   };
 
-  // Debounced live cover re-render when user edits pet name (< 15 ms cached)
+  // Debounced live cover re-render ONLY when the user manually edits petName in the input (< 15 ms cached)
   useEffect(() => {
     if (!activeCanvasRef.current || !analysis || !analysis.ood.isPet || preset !== "magazine") return;
+    if (petName === lastRenderedNameRef.current) return;
     const t = window.setTimeout(() => {
+      if (petName === lastRenderedNameRef.current) return;
       void rerenderActiveCanvas(preset, mattingEnabled, petName, unlocked, paidSplit);
     }, 280);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [petName]);
 
-  const handleRerollTwin = () => {
+  const handleRerollTwin = (overrideMode?: RoutingPolicyMode) => {
     if (!analysis || !twinIndex) return;
+    const mode = overrideMode ?? routingMode;
+    if (overrideMode) setRoutingMode(overrideMode);
     if (preselectedTwinId && onClearPreselectedTwin) onClearPreselectedTwin();
     const nextMatch = matchRescueTwin(analysis.embedding, analysis.species, twinIndex, {
       useDynamicDeficit: true,
+      policyOverride: mode,
       globalCounts: globalPetCounts,
     });
     setTwinMatch(nextMatch);
+  };
+
+  const handleDownloadViralStory = async () => {
+    if (!studio || !twinMatch) return;
+    setStoryBusy(true);
+    try {
+      const studioMod = await import("../engine/studioRenderer");
+      const url = await studioMod.renderViralStoryCard(studio.afterUrl, twinMatch, petName);
+      const a = document.createElement("a");
+      a.href = url;
+      const slug = (petName || "pet").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      a.download = `${slug}-rescue-twin-story-qr.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } finally {
+      setStoryBusy(false);
+    }
   };
 
   const handleUnlocked = async (entry: LedgerEntry, split: FundSplit) => {
@@ -577,7 +646,11 @@ export const StudioHome: React.FC<StudioHomeProps> = ({
                   <div className="flex items-center justify-between rounded-[var(--radius-sm)] bg-[var(--bg-canvas)] px-3 py-2 text-xs">
                     <span className="inline-flex items-center gap-1.5 text-[var(--ink-secondary)]">
                       <Scissors className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-                      {mattingEnabled ? "Neural background cutout active (u2netp cached)" : "Fast framing mode (lazy-load u2netp on demand)"}
+                      {mattingUpgrading
+                        ? "Upgrading background portrait in Web Worker (0 ms UI freeze)..."
+                        : mattingEnabled
+                          ? "Progressive neural bokeh cutout active (u2netp cached)"
+                          : "Fast framing mode (neural cutout paused)"}
                     </span>
                     <button
                       type="button"
@@ -625,12 +698,35 @@ export const StudioHome: React.FC<StudioHomeProps> = ({
                       </span>
                       <button
                         type="button"
-                        onClick={handleRerollTwin}
+                        onClick={() => handleRerollTwin()}
                         className="inline-flex items-center gap-1 text-xs text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
                       >
                         <RefreshCw className="h-3 w-3" />
                         Sample fair twin
                       </button>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-1 rounded-[var(--radius-sm)] bg-[var(--bg-canvas)] p-1 text-[11px]">
+                      {(
+                        [
+                          ["dynamic_deficit", "Fair Deficit"],
+                          ["greedy_similarity", "Greedy Sim"],
+                          ["static_risk_argmax", "Static Risk"],
+                        ] as const
+                      ).map(([mode, lbl]) => (
+                        <button
+                          key={mode}
+                          type="button"
+                          onClick={() => handleRerollTwin(mode)}
+                          className={`flex-1 rounded px-2 py-1 font-medium ${
+                            routingMode === mode
+                              ? "bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs"
+                              : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                          }`}
+                        >
+                          {lbl}
+                        </button>
+                      ))}
                     </div>
 
                     <div className="flex items-center gap-3.5">
@@ -669,14 +765,25 @@ export const StudioHome: React.FC<StudioHomeProps> = ({
                     </div>
 
                     {!unlocked && (
-                      <button
-                        type="button"
-                        onClick={() => setCheckoutOpen(true)}
-                        className="w-full whitespace-nowrap inline-flex items-center justify-center gap-2 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 py-3 text-sm font-semibold text-white hover:bg-[var(--accent-primary-hover)]"
-                      >
-                        <Sparkles className="h-4 w-4" />
-                        Unlock HD (RM 10)
-                      </button>
+                      <div className="space-y-2">
+                        <button
+                          type="button"
+                          onClick={() => setCheckoutOpen(true)}
+                          className="w-full whitespace-nowrap inline-flex items-center justify-center gap-2 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 py-3 text-sm font-semibold text-white hover:bg-[var(--accent-primary-hover)]"
+                        >
+                          <Sparkles className="h-4 w-4" />
+                          Unlock HD (RM 10)
+                        </button>
+                        <button
+                          type="button"
+                          disabled={storyBusy}
+                          onClick={handleDownloadViralStory}
+                          className="w-full whitespace-nowrap inline-flex items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-50"
+                        >
+                          <Share2 className="h-3.5 w-3.5 text-[var(--accent-teal)]" />
+                          {storyBusy ? "Rendering 9:16 QR Story..." : "Share free 9:16 QR Twin Story (RM 0 CAC)"}
+                        </button>
+                      </div>
                     )}
                   </div>
                 )}
