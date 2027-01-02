@@ -31,4 +31,9 @@ TwinPaw Studio is a zero-server-cost browser AI pet keepsake & fair rescue-twin 
 - **Code, ML v8 (V3 First-Principles) & Verification:** Full V3 architecture implemented and verified:
   - Public Kaggle Notebook **v8** (`twinpaw-studio-end-to-end-ml-browser-onnx`, `COMPLETE`, Public): PCA-128 + InfoNCE metric retrieval (`59.83%` blind Recall@5 beating raw 576-d `55.17%`), `100.0%` near-duplicate Recall@1%FPR, 3-tier Real Natural-Photo OOD (`0.9964` AUROC, `1.25%` FPR@95%TPR on Imagenette 9 non-pet classes), Unified Multimodal Browser Adoption (`0.7639` GroupKFold AUC, `0.4903` Perm Null, `4.442e-9` 20-case raw parity across 10 tabular + 10 multimodal cases).
   - Hardened V3 Web App: progressive 2-stage Worker `u2netp` bokeh, `512×512` pure-JS morphological die-cut WhatsApp sticker, OpenCV-verified zero-dep QR encoder (`qrCanvas.ts`) for free 9:16 Viral Story & B-end Shelter Adoption Flyer, interactive Fairness Policy toggle, duplicate `14.85 MB` WASM stripped (`dist/` = `28.97 MB`, 33 files `< 25 MiB`), Hallmark `sloplint` = `0 FAIL / 0 WARN`, and 13/13 live Chromium E2E PASS (`0` errors, `0` 404s, `0` external CDNs).
-- **Pending (Account-Level Submission Actions):** Push V3 commit to public GitHub (`SunLight87/twinpaw-studio`), deploy `web/dist/` to Cloudflare Pages, upload final V3 `<= 2:45` MP4 to YouTube, and submit Kaggle Writeup before `2027-02-28 23:59 UTC`.
+- **Live Deployment & Published Assets:**
+  - Public MIT GitHub Repo: `https://github.com/SunLight87/twinpaw-studio`
+  - Live Cloudflare Pages Demo: `https://twinpaw-studio-demo.pages.dev/` (verified COOP/COEP/CORP edge headers & live Worker ONNX inference)
+  - Public YouTube Demo Video (`2:49`): `https://youtu.be/UHyct68BPDE`
+  - Public Kaggle Notebook (v8): `https://www.kaggle.com/code/teklubroderick/twinpaw-studio-end-to-end-ml-browser-onnx`
+- **Next Step:** Fill, review, and submit Kaggle Writeup before `2027-02-28 23:59 UTC`.

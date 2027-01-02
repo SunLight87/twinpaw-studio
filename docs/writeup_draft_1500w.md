@@ -1,6 +1,6 @@
 # TwinPaw Studio: Zero-Server-Cost Browser AI Pet Keepsakes and Fair Rescue-Twin Micro-Fundraising
 
-**Links:** Live Demo (`https://twinpaw-studio.pages.dev/`) · [GitHub Repo (MIT)](https://github.com/SunLight87/twinpaw-studio) · [Public Kaggle Notebook (v8)](https://www.kaggle.com/code/teklubroderick/twinpaw-studio-end-to-end-ml-browser-onnx) · License: MIT (Code), CC BY 4.0 (Docs)
+**Links:** [Live Demo](https://twinpaw-studio-demo.pages.dev/) · [Demo Video (2m49s)](https://youtu.be/UHyct68BPDE) · [GitHub Repo (MIT)](https://github.com/SunLight87/twinpaw-studio) · [Kaggle Notebook (v8)](https://www.kaggle.com/code/teklubroderick/twinpaw-studio-end-to-end-ml-browser-onnx) · License: MIT / CC BY 4.0
 
 ---
 
@@ -11,7 +11,7 @@ Small animal shelters and independent rescuers on PetFinder.my face three struct
 **TwinPaw Studio** turns that impulse into a **100% digital, zero-AI-server-cost fundraising flywheel**:
 1. **Progressive Browser Keepsake Studio (C-End):** Uploading any cat or dog photo triggers a two-stage pipeline inside a dedicated Web Worker (`$0.00` cloud compute; photos never leave the device): instant `~50–90 ms` quality scoring, framing, and **Rescue Twin** matching, followed seamlessly by background Apache-2.0 `u2netp.onnx` neural bokeh cutout (`0 ms` UI freeze, auto-fallback on dark fur).
 2. **Low-Friction Micro-Funding & RM 0 CAC Viral Loop:** Free users can export a watermarked **9:16 Viral Twin Story Card** embedded with a pure-JS scannable QR code deep-linking to `#/?twin=<petId>`, driving organic peer-to-peer acquisition at **RM 0 CAC**. Paid users unlock a watermark-free 3-pack (Editorial Keepsake Cover, `512x512` white vinyl die-cut WhatsApp Sticker PNG, and QR Rescue Twin Impact Card) via a clearly labeled **simulated RM 10 (~$2.50) sandbox pledge**, routed exclusively to **KYC-verified partner shelter pools and direct clinic vet vouchers**.
-3. **Free Rescuer Workbench & 1-Line Widget (B-End):** PetFinder.my’s 28,000+ rescuers rank natural multi-photo covers locally, compute live **multimodal wait risk**, export **printable QR Shelter Adoption Flyers**, and triage risky asks. Any listing embeds our **2.76 KB (`1.34 KB` gzip) XSS-safe Shadow DOM widget** in one `<script>` tag (`#/?twin=<petId>`) with zero live scraping.
+3. **Free Rescuer Workbench & 1-Line Widget (B-End):** PetFinder.my’s 28,000+ rescuers rank natural multi-photo covers locally, compute live **multimodal wait risk**, export **printable QR Shelter Adoption Flyers**, and triage risky asks. Any listing embeds our **2.77 KB (`1.35 KB` gzip) XSS-safe Shadow DOM widget** in one `<script>` tag (`#/?twin=<petId>`) with zero live scraping.
 
 ---
 

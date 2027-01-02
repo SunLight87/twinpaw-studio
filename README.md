@@ -1,6 +1,8 @@
 # TwinPaw Studio — Zero-Cost Browser Worker AI Pet Keepsakes & Fair Rescue Twin Funding (V3)
 
 **Kaggle Hackathon Entry:** [PetFinder.my – AI Fur Good](https://www.kaggle.com/competitions/petfinder-ai-fur-good)  
+**Live Interactive Demo (Cloudflare Pages):** [https://twinpaw-studio-demo.pages.dev/](https://twinpaw-studio-demo.pages.dev/)  
+**Demo Video (2m49s, Public YouTube):** [https://youtu.be/UHyct68BPDE](https://youtu.be/UHyct68BPDE)  
 **Public Kaggle Notebook (v8 Complete):** [teklubroderick/twinpaw-studio-end-to-end-ml-browser-onnx](https://www.kaggle.com/code/teklubroderick/twinpaw-studio-end-to-end-ml-browser-onnx)  
 **Target Tracks:** Main Track · Budget Deployment Award · Premium Feature Award  
 **License:** MIT (source code) · CC BY 4.0 (documentation) · Verbatim third-party notices in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
@@ -24,7 +26,7 @@
    - Interactive live routing toggle (`Fair Deficit` / `Greedy Sim` / `Static Risk`) on `StudioHome`; 60-second edge sync cuts Gini from `0.9721` static collapse to **`0.6195`** (`64.7%` unique pets funded, `44.4%` long-stay share).
 5. **Malaysian DuitNow QR Economics, XSS-Safe Widget & Zero-404 Static Hosting:**
    - Shared `computeFundSplit()` defaults to **DuitNow QR (`0.5%` MDR)** preserving `RM 8.46` (`84.6%`) to KYC-verified shelter pools per `RM 10` pledge (`$0.12` amortized hosting / `1,000` MAU -> `+$21.14` net even at 1% stress vs `-$45.12` cloud LLM loss).
-   - XSS-safe `2.76 KB` Shadow DOM widget ([twinpaw-widget.ts](web/widget/twinpaw-widget.ts)); `/api/ledger` gated by `VITE_ENABLE_EDGE_LEDGER` for 0 console 404s on static Cloudflare Pages.
+   - XSS-safe `2.77 KB` (`1.35 KB` gzip) Shadow DOM widget ([twinpaw-widget.ts](web/widget/twinpaw-widget.ts)); `/api/ledger` gated by `VITE_ENABLE_EDGE_LEDGER` for 0 console 404s on static Cloudflare Pages.
 
 ---
 

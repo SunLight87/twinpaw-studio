@@ -23,7 +23,7 @@ export const WidgetDemoPage: React.FC<{ onLaunchStudio: (petId: string) => void 
       .catch(() => {});
   }, []);
 
-  const snippet = `<div id="twinpaw-slot" data-pet-id="${selected?.id ?? "TP-1-1001"}" data-pet-name="${selected?.name ?? "Kopi #101"}" data-risk="${Math.round((selected?.calibrated_long_stay_risk ?? 0.48) * 100)}" data-milestone="${selected?.milestone.label ?? "Spay / Neuter Micro-Fund"}"></div>\n<script src="https://twinpaw-studio.pages.dev/widget/twinpaw-widget.js" defer></script>`;
+  const snippet = `<div id="twinpaw-slot" data-pet-id="${selected?.id ?? "TP-1-1001"}" data-pet-name="${selected?.name ?? "Kopi #101"}" data-risk="${Math.round((selected?.calibrated_long_stay_risk ?? 0.48) * 100)}" data-milestone="${selected?.milestone.label ?? "Spay / Neuter Micro-Fund"}"></div>\n<script src="https://twinpaw-studio-demo.pages.dev/widget/twinpaw-widget.js" defer></script>`;
 
   const handleCopy = () => {
     navigator.clipboard?.writeText(snippet).catch(() => {});

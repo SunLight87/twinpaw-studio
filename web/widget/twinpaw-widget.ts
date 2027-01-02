@@ -3,7 +3,7 @@
  * Zero external runtime dependencies, zero innerHTML interpolation (XSS-safe), MIT Licensed.
  * Usage:
  *   <div id="twinpaw-slot" data-pet-id="TP-1-1001" data-pet-name="Kopi #101" data-risk="48" data-milestone="Spay / Neuter Micro-Fund"></div>
- *   <script src="https://twinpaw-studio.pages.dev/widget/twinpaw-widget.js" defer></script>
+ *   <script src="https://twinpaw-studio-demo.pages.dev/widget/twinpaw-widget.js" defer></script>
  */
 (function initTwinPawWidget() {
   const slots = document.querySelectorAll<HTMLElement>("[id='twinpaw-slot'], [data-twinpaw-widget]");
@@ -22,7 +22,7 @@
   ].join("");
 
   function safeAppUrl(raw: string | undefined, petId: string | undefined): string {
-    const fallback = "https://twinpaw-studio.pages.dev/";
+    const fallback = "https://twinpaw-studio-demo.pages.dev/";
     let base = fallback;
     if (raw) {
       try {
